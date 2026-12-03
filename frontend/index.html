@@ -1,0 +1,2318 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Travel Planner — Intelligent Personalized Trip Planning</title>
+
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            navy: {
+              800: '#1E3A5F',
+              900: '#0F2942',
+            },
+            brand: {
+              blue: '#2563EB',
+              teal: '#0D9488',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Leaflet.js CSS & JS for Interactive Map View -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #F1F5F9;
+      color: #0F172A;
+    }
+
+    /* Custom Leaflet marker pin */
+    .custom-map-pin {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 32px;
+      height: 32px;
+      border-radius: 9999px;
+      color: #ffffff;
+      font-weight: 700;
+      font-size: 12px;
+      border: 2.5px solid #ffffff;
+      box-shadow: 0 3px 10px rgba(15, 41, 66, 0.35);
+      transition: transform 0.15s ease;
+    }
+    .custom-map-pin:hover {
+      transform: scale(1.12);
+    }
+
+    /* Print / Export PDF Stylesheet */
+    @media print {
+      body {
+        background-color: #FFFFFF !important;
+        color: #0F172A !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      .print-only {
+        display: block !important;
+      }
+      #workspace-section {
+        display: block !important;
+        padding: 0 !important;
+        margin: 0 !important;
+      }
+      .print-break-avoid {
+        break-inside: avoid;
+        page-break-inside: avoid;
+      }
+      .print-card {
+        border: 1px solid #CBD5E1 !important;
+        box-shadow: none !important;
+      }
+    }
+    .print-only {
+      display: none;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col overflow-x-hidden antialiased">
+
+  <!-- ==================== TOP NAVIGATION BAR ==================== -->
+  <header class="no-print sticky top-0 z-40 bg-navy-900 text-white shadow-md">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16">
+        <!-- Brand Logo -->
+        <a href="#home" class="flex items-center gap-2.5 group focus:outline-none">
+          <div class="w-9 h-9 rounded-xl bg-brand-teal flex items-center justify-center shadow-sm group-hover:scale-105 transition-transform">
+            <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Z" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="m15.5 8.5-2.1 5.4-5.4 2.1 2.1-5.4 5.4-2.1Z" />
+            </svg>
+          </div>
+          <div>
+            <span class="font-extrabold text-lg tracking-tight block leading-none">AI Travel Planner</span>
+            <span class="text-[11px] text-teal-300 font-medium tracking-wide">Open Innovation Project</span>
+          </div>
+        </a>
+
+        <!-- Desktop Navigation Links -->
+        <nav class="hidden md:flex items-center gap-1.5 text-sm font-medium">
+          <a href="#home" class="px-3 py-2 rounded-lg text-slate-200 hover:text-white hover:bg-navy-800 transition">Home</a>
+          <a href="#plan-trip" class="px-3 py-2 rounded-lg text-slate-200 hover:text-white hover:bg-navy-800 transition">Plan Trip</a>
+          <button type="button" onclick="navigateToWorkspaceTab('itinerary')" class="px-3 py-2 rounded-lg text-slate-200 hover:text-white hover:bg-navy-800 transition">Itinerary &amp; Map</button>
+          <button type="button" onclick="navigateToWorkspaceTab('budget')" class="px-3 py-2 rounded-lg text-slate-200 hover:text-white hover:bg-navy-800 transition">Budget</button>
+          <a href="#saved-trips" class="px-3 py-2 rounded-lg text-slate-200 hover:text-white hover:bg-navy-800 transition flex items-center gap-1.5">
+            <span>Saved Trips</span>
+            <span id="nav-saved-badge" class="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 text-xs font-bold rounded-full bg-brand-teal text-white">0</span>
+          </a>
+        </nav>
+
+        <!-- Mobile Menu Button -->
+        <button id="mobile-menu-btn" type="button" aria-label="Toggle Menu" class="md:hidden p-2 rounded-lg text-slate-200 hover:bg-navy-800 focus:outline-none">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Mobile Navigation Drawer -->
+    <div id="mobile-menu" class="hidden md:hidden bg-navy-800 border-t border-slate-700/60 px-4 py-3 space-y-1 text-sm font-medium">
+      <a href="#home" onclick="closeMobileMenu()" class="block px-3 py-2.5 rounded-lg text-slate-100 hover:bg-navy-900">Home</a>
+      <a href="#plan-trip" onclick="closeMobileMenu()" class="block px-3 py-2.5 rounded-lg text-slate-100 hover:bg-navy-900">Plan Trip</a>
+      <button type="button" onclick="closeMobileMenu(); navigateToWorkspaceTab('itinerary');" class="w-full text-left block px-3 py-2.5 rounded-lg text-slate-100 hover:bg-navy-900">Itinerary &amp; Map</button>
+      <button type="button" onclick="closeMobileMenu(); navigateToWorkspaceTab('budget');" class="w-full text-left block px-3 py-2.5 rounded-lg text-slate-100 hover:bg-navy-900">Budget</button>
+      <a href="#saved-trips" onclick="closeMobileMenu()" class="flex items-center justify-between px-3 py-2.5 rounded-lg text-slate-100 hover:bg-navy-900">
+        <span>Saved Trips</span>
+        <span id="mobile-saved-badge" class="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 text-xs font-bold rounded-full bg-brand-teal text-white">0</span>
+      </a>
+    </div>
+  </header>
+
+  <main class="flex-1">
+
+    <!-- ==================== HOME / HERO SECTION ==================== -->
+    <section id="home" class="no-print relative bg-gradient-to-br from-navy-900 via-navy-800 to-[#164E63] text-white overflow-hidden">
+      <!-- Decorative subtle background pattern -->
+      <div class="absolute inset-0 opacity-10 pointer-events-none">
+        <svg class="w-full h-full" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <pattern id="grid-pattern" width="40" height="40" patternUnits="userSpaceOnUse">
+              <path d="M 40 0 L 0 0 0 40" fill="none" stroke="white" stroke-width="1"/>
+            </pattern>
+          </defs>
+          <rect width="100%" height="100%" fill="url(#grid-pattern)" />
+        </svg>
+      </div>
+
+      <div class="relative max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-20 text-center">
+        <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 backdrop-blur-sm border border-white/15 text-teal-200 text-xs font-semibold mb-5">
+          <span class="w-2 h-2 rounded-full bg-teal-400 animate-pulse"></span>
+          Personalized Day-Wise Itineraries • Area Grouping • Budget Estimator
+        </div>
+
+        <h1 class="text-3xl sm:text-5xl font-extrabold tracking-tight leading-tight">
+          AI Travel Planner
+        </h1>
+        <p class="mt-3 text-base sm:text-xl text-slate-200 max-w-2xl mx-auto">
+          Plan a trip that fits your interests and budget. Get an editable day-by-day schedule, interactive map, and transparent cost estimates in seconds.
+        </p>
+
+        <!-- Quick Destination Search Bar -->
+        <div class="mt-8 max-w-2xl mx-auto bg-white rounded-2xl p-2 shadow-xl flex flex-col sm:flex-row gap-2">
+          <div class="flex-1 flex items-center px-3 gap-2.5">
+            <svg class="w-5 h-5 text-slate-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 10.5a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1 1 15 0Z" />
+            </svg>
+            <input
+              id="hero-search-input"
+              type="text"
+              placeholder="Where would you like to go? (e.g., Jaipur, Goa, Kyoto...)"
+              class="w-full py-2.5 text-slate-800 placeholder-slate-400 text-sm sm:text-base focus:outline-none bg-transparent"
+            />
+          </div>
+          <button
+            type="button"
+            onclick="startPlanningFromHero()"
+            class="px-6 py-3 rounded-xl bg-brand-blue hover:bg-blue-700 active:scale-[0.99] text-white font-semibold text-sm sm:text-base shadow-md transition flex items-center justify-center gap-2 shrink-0"
+          >
+            <span>Plan My Trip</span>
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3" />
+            </svg>
+          </button>
+        </div>
+
+        <!-- Popular Destination Pills -->
+        <div class="mt-5 flex flex-wrap items-center justify-center gap-2 text-xs sm:text-sm">
+          <span class="text-slate-300 font-medium mr-1">Popular:</span>
+          <button type="button" onclick="pickPopularDestination('Jaipur')" class="px-3.5 py-1.5 rounded-full bg-white/10 hover:bg-brand-teal text-white border border-white/15 transition font-medium">Jaipur</button>
+          <button type="button" onclick="pickPopularDestination('Goa')" class="px-3.5 py-1.5 rounded-full bg-white/10 hover:bg-brand-teal text-white border border-white/15 transition font-medium">Goa</button>
+          <button type="button" onclick="pickPopularDestination('Chennai')" class="px-3.5 py-1.5 rounded-full bg-white/10 hover:bg-brand-teal text-white border border-white/15 transition font-medium">Chennai</button>
+          <button type="button" onclick="pickPopularDestination('Manali')" class="px-3.5 py-1.5 rounded-full bg-white/10 hover:bg-brand-teal text-white border border-white/15 transition font-medium">Manali</button>
+          <button type="button" onclick="pickPopularDestination('Kyoto')" class="px-3.5 py-1.5 rounded-full bg-white/10 hover:bg-brand-teal text-white border border-white/15 transition font-medium">Kyoto</button>
+          <button type="button" onclick="pickPopularDestination('Paris')" class="px-3.5 py-1.5 rounded-full bg-white/10 hover:bg-brand-teal text-white border border-white/15 transition font-medium">Paris</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TRIP DETAILS FORM SECTION ==================== -->
+    <section id="plan-trip" class="no-print max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 -mt-6 relative z-10 pb-10">
+      <div class="bg-white rounded-2xl shadow-lg border border-slate-200/80 p-5 sm:p-8">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-5 border-b border-slate-100">
+          <div>
+            <h2 class="text-xl sm:text-2xl font-bold text-navy-900">Trip Preferences</h2>
+            <p class="text-sm text-slate-500 mt-0.5">Enter your destination, dates, budget, and interests to generate a tailored itinerary.</p>
+          </div>
+          <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-teal-50 text-brand-teal text-xs font-semibold border border-teal-200/70 self-start sm:self-auto">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"/></svg>
+            100% Editable Plan
+          </span>
+        </div>
+
+        <form id="trip-form" novalidate class="mt-6 space-y-6">
+          <!-- Row 1: Destination, Dates, Travellers -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <!-- Destination -->
+            <div class="sm:col-span-2 lg:col-span-1">
+              <label for="destination" class="block text-sm font-semibold text-navy-900 mb-1.5">Destination <span class="text-red-500">*</span></label>
+              <input
+                id="destination"
+                name="destination"
+                type="text"
+                list="destination-suggestions"
+                placeholder="e.g., Jaipur, Goa..."
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-brand-blue focus:border-brand-blue transition"
+              />
+              <datalist id="destination-suggestions">
+                <option value="Jaipur"></option>
+                <option value="Goa"></option>
+                <option value="Chennai"></option>
+                <option value="Manali"></option>
+                <option value="Bengaluru"></option>
+                <option value="Kyoto"></option>
+                <option value="Paris"></option>
+                <option value="Udaipur"></option>
+                <option value="Kochi"></option>
+              </datalist>
+              <p id="err-destination" class="hidden mt-1.5 text-xs font-medium text-red-600"></p>
+            </div>
+
+            <!-- Start Date -->
+            <div>
+              <label for="start-date" class="block text-sm font-semibold text-navy-900 mb-1.5">Start Date <span class="text-red-500">*</span></label>
+              <input
+                id="start-date"
+                name="startDate"
+                type="date"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-brand-blue focus:border-brand-blue transition"
+              />
+              <p id="err-start-date" class="hidden mt-1.5 text-xs font-medium text-red-600"></p>
+            </div>
+
+            <!-- End Date -->
+            <div>
+              <label for="end-date" class="block text-sm font-semibold text-navy-900 mb-1.5">End Date <span class="text-red-500">*</span></label>
+              <input
+                id="end-date"
+                name="endDate"
+                type="date"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-brand-blue focus:border-brand-blue transition"
+              />
+              <p id="err-end-date" class="hidden mt-1.5 text-xs font-medium text-red-600"></p>
+            </div>
+
+            <!-- Travellers -->
+            <div>
+              <label for="travellers" class="block text-sm font-semibold text-navy-900 mb-1.5">Travellers <span class="text-red-500">*</span></label>
+              <input
+                id="travellers"
+                name="travellers"
+                type="number"
+                min="1"
+                max="30"
+                value="2"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-brand-blue focus:border-brand-blue transition"
+              />
+              <p id="err-travellers" class="hidden mt-1.5 text-xs font-medium text-red-600"></p>
+            </div>
+          </div>
+
+          <!-- Friendly Long Trip Notice (> 10 days) -->
+          <div id="long-trip-notice" class="hidden rounded-xl bg-amber-50 border border-amber-200 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-sm text-amber-900">
+            <div class="flex items-start gap-2.5">
+              <svg class="w-5 h-5 text-amber-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9 3.75h.008v.008H12v-.008Z" />
+              </svg>
+              <span id="long-trip-notice-text">Your selected trip is longer than 10 days. For the best day-wise detail, we will generate a manageable 10-day itinerary draft that you can customize.</span>
+            </div>
+          </div>
+
+          <!-- Row 2: Budget Range (INR) -->
+          <div>
+            <label class="block text-sm font-semibold text-navy-900 mb-2">Budget Range (₹ INR)</label>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3" id="budget-cards">
+              <label class="cursor-pointer">
+                <input type="radio" name="budget" value="Low" class="peer sr-only" />
+                <div class="p-3.5 rounded-xl border-2 border-slate-200 peer-checked:border-brand-teal peer-checked:bg-teal-50/60 hover:border-slate-300 transition">
+                  <div class="flex items-center justify-between">
+                    <span class="font-bold text-sm text-navy-900">Low / Budget</span>
+                    <span class="text-xs font-semibold text-brand-teal bg-teal-100/80 px-2 py-0.5 rounded-full">₹1.5k–₹3k /day</span>
+                  </div>
+                  <p class="text-xs text-slate-500 mt-1">Hostels, street food, public transit &amp; free sights.</p>
+                </div>
+              </label>
+
+              <label class="cursor-pointer">
+                <input type="radio" name="budget" value="Moderate" class="peer sr-only" checked />
+                <div class="p-3.5 rounded-xl border-2 border-slate-200 peer-checked:border-brand-teal peer-checked:bg-teal-50/60 hover:border-slate-300 transition">
+                  <div class="flex items-center justify-between">
+                    <span class="font-bold text-sm text-navy-900">Moderate</span>
+                    <span class="text-xs font-semibold text-brand-teal bg-teal-100/80 px-2 py-0.5 rounded-full">₹3.5k–₹7k /day</span>
+                  </div>
+                  <p class="text-xs text-slate-500 mt-1">3-star stays, local restaurants, cabs &amp; key attractions.</p>
+                </div>
+              </label>
+
+              <label class="cursor-pointer">
+                <input type="radio" name="budget" value="Luxury" class="peer sr-only" />
+                <div class="p-3.5 rounded-xl border-2 border-slate-200 peer-checked:border-brand-teal peer-checked:bg-teal-50/60 hover:border-slate-300 transition">
+                  <div class="flex items-center justify-between">
+                    <span class="font-bold text-sm text-navy-900">Comfort / Luxury</span>
+                    <span class="text-xs font-semibold text-brand-teal bg-teal-100/80 px-2 py-0.5 rounded-full">₹9k+ /day</span>
+                  </div>
+                  <p class="text-xs text-slate-500 mt-1">Boutique/5-star hotels, fine dining &amp; private tours.</p>
+                </div>
+              </label>
+            </div>
+          </div>
+
+          <!-- Row 3: Interests Multi-Select Toggle Chips -->
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <label class="block text-sm font-semibold text-navy-900">Interests <span class="text-red-500">*</span> <span class="text-xs font-normal text-slate-500">(Select one or more)</span></label>
+              <button type="button" onclick="selectAllInterests()" class="text-xs font-semibold text-brand-blue hover:underline">Select Popular</button>
+            </div>
+            <div id="interest-chips" class="flex flex-wrap gap-2">
+              <!-- Chips rendered by JS -->
+            </div>
+            <p id="err-interests" class="hidden mt-1.5 text-xs font-medium text-red-600"></p>
+          </div>
+
+          <!-- Row 4: Preferred Pace -->
+          <div>
+            <label class="block text-sm font-semibold text-navy-900 mb-2">Preferred Pace</label>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <label class="cursor-pointer">
+                <input type="radio" name="pace" value="Relaxed" class="peer sr-only" />
+                <div class="p-3 rounded-xl border-2 border-slate-200 peer-checked:border-brand-blue peer-checked:bg-blue-50/60 hover:border-slate-300 transition flex items-center justify-between">
+                  <div>
+                    <span class="font-bold text-sm text-navy-900 block">Relaxed</span>
+                    <span class="text-xs text-slate-500">2 activities / day</span>
+                  </div>
+                  <span class="text-lg" aria-hidden="true">☕</span>
+                </div>
+              </label>
+
+              <label class="cursor-pointer">
+                <input type="radio" name="pace" value="Balanced" class="peer sr-only" checked />
+                <div class="p-3 rounded-xl border-2 border-slate-200 peer-checked:border-brand-blue peer-checked:bg-blue-50/60 hover:border-slate-300 transition flex items-center justify-between">
+                  <div>
+                    <span class="font-bold text-sm text-navy-900 block">Balanced</span>
+                    <span class="text-xs text-slate-500">3 activities / day</span>
+                  </div>
+                  <span class="text-lg" aria-hidden="true">🧭</span>
+                </div>
+              </label>
+
+              <label class="cursor-pointer">
+                <input type="radio" name="pace" value="Fast-paced" class="peer sr-only" />
+                <div class="p-3 rounded-xl border-2 border-slate-200 peer-checked:border-brand-blue peer-checked:bg-blue-50/60 hover:border-slate-300 transition flex items-center justify-between">
+                  <div>
+                    <span class="font-bold text-sm text-navy-900 block">Fast-paced</span>
+                    <span class="text-xs text-slate-500">4 activities / day</span>
+                  </div>
+                  <span class="text-lg" aria-hidden="true">⚡</span>
+                </div>
+              </label>
+            </div>
+          </div>
+
+          <!-- Footer Row: Offline Fallback Toggle + Submit CTA -->
+          <div class="pt-4 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <label class="inline-flex items-center gap-2.5 cursor-pointer select-none text-xs text-slate-600">
+              <input id="offline-fallback-toggle" type="checkbox" class="w-4 h-4 rounded border-slate-300 text-brand-teal focus:ring-brand-teal" />
+              <span>Simulate Offline / Sample Fallback Mode <span class="text-slate-400">(for testing)</span></span>
+            </label>
+
+            <button
+              id="generate-btn"
+              type="submit"
+              class="w-full sm:w-auto px-7 py-3.5 rounded-xl bg-brand-blue hover:bg-blue-700 active:scale-[0.99] text-white font-bold text-sm sm:text-base shadow-md transition flex items-center justify-center gap-2.5 disabled:opacity-60 disabled:cursor-not-allowed"
+            >
+              <svg id="generate-btn-icon" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9.813 15.904 9 18.75l-.813-2.846a4.5 4.5 0 0 0-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 0 0 3.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 0 0 3.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 0 0-3.09 3.09Z" />
+              </svg>
+              <svg id="generate-spinner" class="hidden w-5 h-5 animate-spin" fill="none" viewBox="0 0 24 24">
+                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
+              </svg>
+              <span id="generate-btn-text">Generate My Itinerary</span>
+            </button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- ==================== GENERATED WORKSPACE SECTION ==================== -->
+    <section id="workspace-section" class="hidden max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pb-14">
+
+      <!-- Status / Fallback / Budget Info Banners -->
+      <div id="status-banners" class="no-print space-y-2.5 mb-5"></div>
+
+      <!-- Trip Summary Header Card -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6 mb-6 print-card">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div>
+            <div class="flex flex-wrap items-center gap-2 mb-1.5">
+              <span id="trip-source-badge" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-teal-50 text-brand-teal border border-teal-200">AI Personalized</span>
+              <span id="trip-pace-badge" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-blue-50 text-brand-blue border border-blue-200">Balanced Pace</span>
+              <span id="trip-budget-badge" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200">Moderate Budget</span>
+            </div>
+            <h2 id="trip-heading" class="text-2xl sm:text-3xl font-extrabold text-navy-900">Your Trip Itinerary</h2>
+            <p id="trip-subheading" class="text-sm text-slate-500 mt-1"></p>
+          </div>
+
+          <!-- Action Buttons: Save & Print/PDF -->
+          <div class="no-print flex flex-wrap items-center gap-2.5">
+            <button
+              type="button"
+              onclick="saveCurrentTrip()"
+              class="px-4 py-2.5 rounded-xl bg-brand-teal hover:bg-teal-700 text-white font-semibold text-sm shadow-sm transition flex items-center gap-2"
+            >
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M17.593 3.322c1.1.128 1.907 1.077 1.907 2.185V21L12 17.25 4.5 21V5.507c0-1.108.806-2.057 1.907-2.185a48.507 48.507 0 0 1 11.186 0Z" />
+              </svg>
+              <span>Save Trip</span>
+            </button>
+
+            <button
+              type="button"
+              onclick="window.print()"
+              class="px-4 py-2.5 rounded-xl bg-navy-900 hover:bg-navy-800 text-white font-semibold text-sm shadow-sm transition flex items-center gap-2"
+            >
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M6.72 13.829c-.24.03-.48.062-.72.096m.72-.096a42.415 42.415 0 0 1 10.56 0m-10.56 0L6.34 18m10.94-4.171c.24.03.48.062.72.096m-.72-.096L17.66 18m0 0 .229 2.523a1.125 1.125 0 0 1-1.12 1.227H7.231c-.662 0-1.18-.568-1.12-1.227L6.34 18m11.318 0h1.091A2.25 2.25 0 0 0 21 15.75V9.456c0-1.081-.768-2.015-1.837-2.175a48.055 48.055 0 0 0-1.913-.247M6.34 18H5.25A2.25 2.25 0 0 1 3 15.75V9.456c0-1.081.768-2.015 1.837-2.175a48.041 48.041 0 0 1 1.913-.247m10.5 0a48.536 48.536 0 0 0-10.5 0m10.5 0V3.375c0-.621-.504-1.125-1.125-1.125h-8.25c-.621 0-1.125.504-1.125 1.125v3.659M18 10.5h.008v.008H18V10.5Zm-3 0h.008v.008H15V10.5Z" />
+              </svg>
+              <span>Print / Export PDF</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Workspace Tabs -->
+        <div class="no-print mt-6 pt-4 border-t border-slate-100 flex flex-wrap gap-2" role="tablist">
+          <button type="button" data-tab="itinerary" onclick="switchWorkspaceTab('itinerary')" class="workspace-tab-btn px-4 py-2.5 rounded-xl text-sm font-semibold transition flex items-center gap-2 bg-brand-blue text-white shadow-sm">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 0 1 2.25-2.25h13.5A2.25 2.25 0 0 1 21 7.5v11.25m-18 0A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75m-18 0v-7.5A2.25 2.25 0 0 1 5.25 9h13.5A2.25 2.25 0 0 1 21 11.25v7.5"/></svg>
+            <span>Itinerary</span>
+          </button>
+          <button type="button" data-tab="map" onclick="switchWorkspaceTab('map')" class="workspace-tab-btn px-4 py-2.5 rounded-xl text-sm font-semibold transition flex items-center gap-2 bg-slate-100 text-slate-700 hover:bg-slate-200">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 6.75V15m6-6v8.25m.503 3.498 4.875-2.437c.381-.19.622-.58.622-1.006V4.82c0-.836-.88-1.38-1.628-1.006l-3.869 1.934c-.317.159-.69.159-1.006 0L9.503 3.252a1.125 1.125 0 0 0-1.006 0L3.622 5.689C3.24 5.88 3 6.27 3 6.695V19.18c0 .836.88 1.38 1.628 1.006l3.869-1.934c.317-.159.69-.159 1.006 0l4.994 2.497c.317.158.69.158 1.006 0Z"/></svg>
+            <span>Interactive Map</span>
+          </button>
+          <button type="button" data-tab="budget" onclick="switchWorkspaceTab('budget')" class="workspace-tab-btn px-4 py-2.5 rounded-xl text-sm font-semibold transition flex items-center gap-2 bg-slate-100 text-slate-700 hover:bg-slate-200">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 18.75a60.07 60.07 0 0 1 15.797 2.101c.727.198 1.453-.342 1.453-1.096V18.75M3.75 4.5v.75A.75.75 0 0 1 3 6h-.75m0 0v-.375c0-.621.504-1.125 1.125-1.125H20.25M2.25 6v9m18-10.5v.75c0 .414.336.75.75.75h.75m-1.5-1.5h.375c.621 0 1.125.504 1.125 1.125v9.75c0 .621-.504 1.125-1.125 1.125h-.375m1.5-1.5H21a.75.75 0 0 0-.75.75v.75m0 0H3.75m0 0h-.375a1.125 1.125 0 0 1-1.125-1.125V15m1.5 1.5v-.75A.75.75 0 0 0 3 15h-.75M15 10.5a3 3 0 1 1-6 0 3 3 0 0 1 6 0Zm3 0h.008v.008H18V10.5Zm-12 0h.008v.008H6V10.5Z"/></svg>
+            <span>Budget Summary</span>
+          </button>
+          <button type="button" data-tab="notes" onclick="switchWorkspaceTab('notes')" class="workspace-tab-btn px-4 py-2.5 rounded-xl text-sm font-semibold transition flex items-center gap-2 bg-slate-100 text-slate-700 hover:bg-slate-200">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11.25 11.25l.041-.02a.75.75 0 0 1 1.063.852l-.708 2.836a.75.75 0 0 0 1.063.853l.041-.021M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9-3.75h.008v.008H12V8.25Z"/></svg>
+            <span>Weather &amp; Travel Notes</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- ===== TAB A: ITINERARY VIEW ===== -->
+      <div id="tab-panel-itinerary" class="workspace-panel space-y-5">
+        <!-- Mandatory Disclaimer Banner -->
+        <div class="rounded-xl bg-blue-50 border border-blue-200/80 p-3.5 flex items-start gap-3 text-xs sm:text-sm text-navy-900">
+          <svg class="w-5 h-5 text-brand-blue shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="m11.25 11.25.041-.02a.75.75 0 0 1 1.063.852l-.708 2.836a.75.75 0 0 0 1.063.853l.041-.021M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9-3.75h.008v.008H12V8.25Z" />
+          </svg>
+          <p><strong>Travel Advisory:</strong> AI-generated plans are suggestions. Please verify opening hours, ticket rules, and local advisories with official sources before travelling.</p>
+        </div>
+
+        <!-- Day Selector Tabs -->
+        <div id="day-filter-tabs" class="no-print flex items-center gap-2 overflow-x-auto pb-1"></div>
+
+        <!-- Day Cards Container -->
+        <div id="itinerary-days-container" class="space-y-6"></div>
+      </div>
+
+      <!-- ===== TAB B: INTERACTIVE MAP VIEW ===== -->
+      <div id="tab-panel-map" class="workspace-panel hidden no-print">
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-6">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+            <div>
+              <h3 class="text-lg font-bold text-navy-900">Interactive Route Map</h3>
+              <p class="text-xs sm:text-sm text-slate-500">Color-coded pins by day with connecting route lines. Click any pin for details &amp; Google Maps directions.</p>
+            </div>
+            <div id="map-day-filters" class="flex flex-wrap gap-1.5"></div>
+          </div>
+
+          <div id="leaflet-map" class="w-full h-[420px] sm:h-[520px] rounded-xl border border-slate-200 z-10 overflow-hidden"></div>
+        </div>
+      </div>
+
+      <!-- ===== TAB C: BUDGET SUMMARY ===== -->
+      <div id="tab-panel-budget" class="workspace-panel hidden">
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-7 print-card">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-slate-100">
+            <div>
+              <h3 class="text-xl font-bold text-navy-900">Estimated Budget Breakdown</h3>
+              <p class="text-xs sm:text-sm text-slate-500 mt-0.5">Formula: Accommodation + Food + Local Transport + Activity Fees + Contingency</p>
+            </div>
+
+            <!-- Whole Group vs Per Person Toggle -->
+            <div class="no-print inline-flex rounded-xl bg-slate-100 p-1 self-start sm:self-auto">
+              <button id="budget-mode-group" type="button" onclick="setBudgetViewMode('group')" class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-white text-navy-900 shadow-sm transition">
+                Whole Group (<span id="budget-group-count">2</span>)
+              </button>
+              <button id="budget-mode-person" type="button" onclick="setBudgetViewMode('person')" class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold text-slate-600 hover:text-navy-900 transition">
+                Per Person
+              </button>
+            </div>
+          </div>
+
+          <!-- Total Highlight Banner -->
+          <div class="mt-5 rounded-2xl bg-gradient-to-r from-navy-900 to-navy-800 text-white p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <span id="budget-total-label" class="text-xs uppercase tracking-wider text-teal-300 font-semibold">Estimated Total (Whole Group)</span>
+              <div id="budget-grand-total" class="text-3xl sm:text-4xl font-extrabold mt-1">₹0</div>
+            </div>
+            <div class="text-xs sm:text-sm text-slate-200 sm:text-right">
+              <div id="budget-secondary-total" class="font-semibold text-white"></div>
+              <button type="button" onclick="syncActivityFeesFromItinerary()" class="no-print mt-2 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-xs font-semibold text-white transition">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182"/></svg>
+                Sync Activity Fees from Itinerary
+              </button>
+            </div>
+          </div>
+
+          <!-- Editable Category Rows & Horizontal Bar Breakdown -->
+          <div id="budget-categories-container" class="mt-6 space-y-4"></div>
+
+          <!-- Transparency Note -->
+          <div class="mt-6 rounded-xl bg-slate-50 border border-slate-200 p-3.5 text-xs text-slate-600 flex items-start gap-2.5">
+            <svg class="w-4 h-4 text-slate-500 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="m11.25 11.25.041-.02a.75.75 0 0 1 1.063.852l-.708 2.836a.75.75 0 0 0 1.063.853l.041-.021M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9-3.75h.008v.008H12V8.25Z"/></svg>
+            <p><strong>Transparency Note:</strong> All figures shown are approximate estimates in INR (₹) and are <em>not</em> confirmed prices. Actual costs depend on travel dates, availability, booking providers, and personal choices. You can edit any category above to match your exact budget.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== TAB D: WEATHER & TRAVEL NOTES ===== -->
+      <div id="tab-panel-notes" class="workspace-panel hidden">
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-7 print-card">
+          <div class="pb-4 border-b border-slate-100">
+            <h3 class="text-xl font-bold text-navy-900">Weather &amp; Practical Travel Notes</h3>
+            <p class="text-xs sm:text-sm text-slate-500 mt-0.5">Helpful guidance tailored to your destination. Always verify live forecasts and official advisories closer to departure.</p>
+          </div>
+
+          <div id="travel-notes-grid" class="mt-5 grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+
+          <div class="mt-5 rounded-xl bg-teal-50 border border-teal-200/80 p-3.5 text-xs sm:text-sm text-teal-900 flex items-start gap-2.5">
+            <svg class="w-5 h-5 text-brand-teal shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"/></svg>
+            <p><strong>Live Forecast Reminder:</strong> Weather patterns and local entry rules can change rapidly. Please check an official meteorological service and local tourism advisories 48 hours before your trip.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Print-Only Full Budget & Notes Summary (ensures PDF export includes Budget + Notes even if Itinerary tab is active) -->
+      <div id="print-extra-summary" class="print-only mt-8 space-y-6"></div>
+    </section>
+
+    <!-- ==================== SAVED TRIPS SECTION ==================== -->
+    <section id="saved-trips" class="no-print max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pb-16">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-7">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-slate-100">
+          <div>
+            <h2 class="text-xl font-bold text-navy-900">Saved Trips</h2>
+            <p class="text-sm text-slate-500">Your locally saved itineraries. Reopen any plan to continue editing or export to PDF.</p>
+          </div>
+          <span id="saved-trips-count-label" class="text-xs font-semibold text-slate-500">0 saved plans</span>
+        </div>
+
+        <div id="saved-trips-list" class="mt-5 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== FOOTER ==================== -->
+  <footer class="no-print bg-navy-900 text-slate-300 py-8 mt-auto">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs sm:text-sm">
+      <div>
+        <span class="font-bold text-white">AI Travel Planner</span> — Open Innovation Student Project
+      </div>
+      <div class="text-slate-400 text-center sm:text-right">
+        Human-controlled AI itinerary planning • Privacy-first local storage • Verify details before travel
+      </div>
+    </div>
+  </footer>
+
+  <!-- ==================== ACTIVITY EDIT / ADD MODAL ==================== -->
+  <div id="activity-modal" class="no-print fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-lg max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between px-6 py-4 border-b border-slate-100">
+        <h3 id="activity-modal-title" class="text-lg font-bold text-navy-900">Edit Activity</h3>
+        <button type="button" onclick="closeActivityModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <form id="activity-modal-form" class="p-6 space-y-4">
+        <input type="hidden" id="modal-day-index" />
+        <input type="hidden" id="modal-act-index" />
+
+        <div>
+          <label class="block text-xs font-semibold text-navy-900 mb-1">Activity Title *</label>
+          <input id="modal-title" type="text" required class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-brand-blue" />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-navy-900 mb-1">Time Slot</label>
+            <select id="modal-timeslot" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-brand-blue">
+              <option value="Morning">Morning</option>
+              <option value="Afternoon">Afternoon</option>
+              <option value="Evening">Evening</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-navy-900 mb-1">Category</label>
+            <select id="modal-category" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-brand-blue">
+              <option value="History">History</option>
+              <option value="Culture">Culture</option>
+              <option value="Food">Food</option>
+              <option value="Nature">Nature</option>
+              <option value="Adventure">Adventure</option>
+              <option value="Shopping">Shopping</option>
+              <option value="Beaches">Beaches</option>
+              <option value="Wellness">Wellness</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-navy-900 mb-1">Area / Neighbourhood</label>
+            <input id="modal-area" type="text" placeholder="e.g., Old City" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-brand-blue" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-navy-900 mb-1">Duration</label>
+            <input id="modal-duration" type="text" placeholder="e.g., 2 hrs" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-brand-blue" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-navy-900 mb-1">Est. Cost / Person (₹)</label>
+            <input id="modal-cost" type="number" min="0" step="50" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-brand-blue" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-navy-900 mb-1">Description</label>
+          <textarea id="modal-description" rows="2" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-brand-blue"></textarea>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-navy-900 mb-1">Practical Planning Note</label>
+          <input id="modal-note" type="text" placeholder="e.g., Check opening hours before visiting." class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-brand-blue" />
+        </div>
+
+        <div class="pt-3 border-t border-slate-100 flex items-center justify-end gap-2.5">
+          <button type="button" onclick="closeActivityModal()" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition">Cancel</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-brand-blue hover:bg-blue-700 text-white text-sm font-semibold shadow-sm transition">Save Changes</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== CONFIRMATION MODAL (No window.confirm) ==================== -->
+  <div id="confirm-modal" class="no-print fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-sm p-6">
+      <h3 id="confirm-modal-title" class="text-lg font-bold text-navy-900">Confirm Action</h3>
+      <p id="confirm-modal-message" class="text-sm text-slate-600 mt-2"></p>
+      <div class="mt-5 flex items-center justify-end gap-2.5">
+        <button type="button" onclick="closeConfirmModal()" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100 transition">Cancel</button>
+        <button id="confirm-modal-ok" type="button" class="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-sm font-semibold shadow-sm transition">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== TOAST NOTIFICATION CONTAINER ==================== -->
+  <div id="toast-container" class="no-print fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm"></div>
+
+  <!-- ==================== APPLICATION SCRIPT ==================== -->
+  <script>
+    /* =========================================================================
+       1. CONSTANTS, CONFIGURATION & GLOBAL STATE
+    ========================================================================= */
+    const STORAGE_KEY = 'ai_travel_planner_saved_trips_v1';
+    const ALL_INTERESTS = [
+      { id: 'Nature', icon: '🌿' },
+      { id: 'Food', icon: '🍛' },
+      { id: 'History', icon: '🏛️' },
+      { id: 'Culture', icon: '🎭' },
+      { id: 'Adventure', icon: '🧗' },
+      { id: 'Shopping', icon: '🛍️' },
+      { id: 'Beaches', icon: '🏖️' },
+      { id: 'Wellness', icon: '🧘' }
+    ];
+
+    const DAY_COLORS = [
+      '#2563EB', // Blue
+      '#0D9488', // Teal
+      '#7C3AED', // Purple
+      '#D97706', // Amber
+      '#E11D48', // Rose
+      '#059669', // Emerald
+      '#4F46E5', // Indigo
+      '#EA580C', // Orange
+      '#0284C7', // Sky
+      '#9333EA'  // Violet
+    ];
+
+    const PACE_COUNTS = {
+      'Relaxed': 2,
+      'Balanced': 3,
+      'Fast-paced': 4
+    };
+
+    // Active Application State
+    let selectedInterests = new Set(['History', 'Food', 'Culture']);
+    let currentTrip = null;
+    let activeWorkspaceTab = 'itinerary';
+    let activeDayFilter = 'all'; // 'all' or 0-based day index
+    let activeMapDayFilter = 'all';
+    let budgetViewMode = 'group'; // 'group' or 'person'
+    let leafletMap = null;
+    let mapLayerGroup = null;
+    let confirmCallback = null;
+
+    /* =========================================================================
+       2. CURATED RULE-BASED SAMPLE DATASET (FALLBACK ENGINE)
+    ========================================================================= */
+    const SAMPLE_CITIES = {
+      jaipur: {
+        name: 'Jaipur',
+        center: [26.9124, 75.7873],
+        places: [
+          { title: 'Amber Fort (Amer Palace)', area: 'Amer', category: 'History', duration: '2.5 hrs', cost: 200, lat: 26.9855, lng: 75.8513, description: 'Majestic hilltop sandstone fort featuring Sheesh Mahal and panoramic valley views.', planningNote: 'Arrive before 9:30 AM to beat crowds and afternoon heat.' },
+          { title: 'Panna Meena ka Kund', area: 'Amer', category: 'Culture', duration: '45 mins', cost: 0, lat: 26.9885, lng: 75.8507, description: 'Historic symmetrical stepwell located minutes from Amber Fort.', planningNote: 'Free entry; photography permitted from the upper steps.' },
+          { title: 'Nahargarh Fort Sunset Point', area: 'Amer', category: 'Nature', duration: '2 hrs', cost: 100, lat: 26.9373, lng: 75.8155, description: 'Aravalli ridge fort overlooking the entire Pink City skyline.', planningNote: 'Plan transport back before dark; breezy in the evening.' },
+          { title: 'Hawa Mahal (Palace of Winds)', area: 'Pink City', category: 'History', duration: '1.5 hrs', cost: 100, lat: 26.9239, lng: 75.8267, description: 'Iconic five-story honeycomb facade built for royal ladies to observe street festivals.', planningNote: 'Morning sunlight is ideal for photos from across the street.' },
+          { title: 'City Palace & Jantar Mantar', area: 'Pink City', category: 'Culture', duration: '2.5 hrs', cost: 400, lat: 26.9258, lng: 75.8237, description: 'Royal courtyards, textile museum, and UNESCO astronomical observatory.', planningNote: 'Consider a composite ticket if visiting multiple monuments.' },
+          { title: 'Johari & Bapu Bazaar Walk', area: 'Pink City', category: 'Shopping', duration: '2 hrs', cost: 300, lat: 26.9195, lng: 75.8252, description: 'Bustling traditional markets famous for block-printed textiles, lac bangles, and juttis.', planningNote: 'Polite bargaining is customary; carry small cash denominations.' },
+          { title: 'Masala Chowk & LMB Heritage Sweets', area: 'Pink City', category: 'Food', duration: '1.5 hrs', cost: 450, lat: 26.9128, lng: 75.8194, description: 'Taste authentic pyaaz kachori, dal baati churma, and traditional Rajasthani ghewar.', planningNote: 'Check dietary options; evening hours are lively.' },
+          { title: 'Central Park & Albert Hall Museum', area: 'Ram Niwas', category: 'Nature', duration: '2 hrs', cost: 150, lat: 26.9116, lng: 75.8194, description: 'Lush walking trails paired with Indo-Saracenic museum galleries.', planningNote: 'Museum is illuminated beautifully after sunset.' },
+          { title: 'Ayurvedic Wellness & Spa Session', area: 'Civil Lines', category: 'Wellness', duration: '1.5 hrs', cost: 1200, lat: 26.9065, lng: 75.7830, description: 'Traditional Rajasthani herbal massage and relaxation therapy.', planningNote: 'Book an appointment in advance for preferred slots.' },
+          { title: 'Hot Air Balloon / Cycling Trail', area: 'Amer', category: 'Adventure', duration: '2 hrs', cost: 1500, lat: 26.9790, lng: 75.8450, description: 'Early morning guided cycling or valley adventure around the Aravalli foothills.', planningNote: 'Wear comfortable shoes and check weather clearance.' }
+        ],
+        notes: {
+          weather: 'Jaipur is warm most of the year and pleasant from October to March. Pack breathable cottons, sunglasses, sunscreen, and a light layer for winter evenings.',
+          accessibility: 'Old City bazaars have uneven pavements; forts like Amber have steep ramps (battery carts/jeeps available).',
+          localRules: 'Dress modestly at temples and palaces. Remove footwear at sacred shrines and ask before photographing locals.',
+          safety: 'Use metered autos or verified ride-hailing apps. Stay hydrated and stick to well-lit market streets at night.'
+        }
+      },
+      goa: {
+        name: 'Goa',
+        center: [15.4909, 73.8278],
+        places: [
+          { title: 'Fort Aguada & Lighthouse', area: 'North Goa', category: 'History', duration: '1.5 hrs', cost: 50, lat: 15.4926, lng: 73.7736, description: '17th-century Portuguese coastal fort with sweeping Arabian Sea views.', planningNote: 'Visit in the morning to avoid midday sun.' },
+          { title: 'Anjuna & Vagator Cliff Walk', area: 'North Goa', category: 'Beaches', duration: '2.5 hrs', cost: 0, lat: 15.5979, lng: 73.7445, description: 'Scenic red-laterite cliffs, cove beaches, and relaxed coastal cafes.', planningNote: 'Check tide timings before swimming; follow lifeguard flags.' },
+          { title: 'Baga & Calangute Water Sports', area: 'North Goa', category: 'Adventure', duration: '2 hrs', cost: 1200, lat: 15.5553, lng: 73.7517, description: 'Parasailing, kayaking, and banana boat rides along the northern shoreline.', planningNote: 'Confirm safety gear and official rates before booking.' },
+          { title: 'Anjuna Flea & Night Market', area: 'North Goa', category: 'Shopping', duration: '2 hrs', cost: 400, lat: 15.5736, lng: 73.7407, description: 'Colorful stalls offering handicrafts, resort wear, spices, and jewelry.', planningNote: 'Markets operate seasonally on select days—verify schedule.' },
+          { title: 'Fontainhas Latin Quarter Heritage Walk', area: 'Panaji', category: 'Culture', duration: '2 hrs', cost: 200, lat: 15.4959, lng: 73.8312, description: 'Pastel-painted Portuguese lanes, art galleries, and heritage bakeries.', planningNote: 'Respect residents’ privacy while photographing heritage homes.' },
+          { title: 'Basilica of Bom Jesus & Se Cathedral', area: 'Old Goa', category: 'History', duration: '2 hrs', cost: 0, lat: 15.5009, lng: 73.9116, description: 'UNESCO World Heritage baroque churches with rich architectural history.', planningNote: 'Modest attire required inside churches; free entry.' },
+          { title: 'Goan Fish Thali & Bebinca Tasting', area: 'Panaji', category: 'Food', duration: '1.5 hrs', cost: 550, lat: 15.4989, lng: 73.8278, description: 'Authentic coastal curry, kokum solkadhi, and layered Goan dessert.', planningNote: 'Popular local eateries fill up quickly between 1 PM and 2:30 PM.' },
+          { title: 'Palolem Beach & Kayaking', area: 'South Goa', category: 'Beaches', duration: '3 hrs', cost: 300, lat: 15.0100, lng: 74.0232, description: 'Crescent-shaped palm-fringed bay ideal for calm swimming and sunset kayaking.', planningNote: 'Great for relaxed vibes; carry reef-safe sunscreen.' },
+          { title: 'Sahakari Spice Plantation Tour', area: 'Ponda', category: 'Nature', duration: '2.5 hrs', cost: 500, lat: 15.4026, lng: 74.0342, description: 'Guided walk through cardamom, vanilla, and pepper groves with traditional lunch.', planningNote: 'Wear light clothing and mosquito repellent.' },
+          { title: 'Beachfront Sunrise Yoga & Wellness', area: 'South Goa', category: 'Wellness', duration: '1.5 hrs', cost: 600, lat: 15.0155, lng: 74.0215, description: 'Guided Hatha yoga and breathwork session facing the calm morning sea.', planningNote: 'Bring a light towel and water bottle.' }
+        ],
+        notes: {
+          weather: 'Tropical coastal climate; sunny and dry from November to February, humid in summer, heavy rain June–September. Pack swimwear, hats, and breathable fabrics.',
+          accessibility: 'Main promenade areas and Panaji streets are relatively flat; beach sand access may require assistance.',
+          localRules: 'Drinking alcohol on public beaches is prohibited. Wear helmets at all times if renting two-wheelers.',
+          safety: 'Swim only in lifeguard-monitored zones. Avoid isolated beaches after dark and keep valuables secure.'
+        }
+      },
+      chennai: {
+        name: 'Chennai',
+        center: [13.0827, 80.2707],
+        places: [
+          { title: 'Kapaleeshwarar Temple & Mylapore Tank', area: 'Mylapore', category: 'Culture', duration: '2 hrs', cost: 0, lat: 13.0339, lng: 80.2697, description: '7th-century Dravidian temple with a vibrant gopuram and bustling cultural streets.', planningNote: 'Dress modestly; footwear stands are available outside.' },
+          { title: 'Mylapore Filter Coffee & Tiffin Trail', area: 'Mylapore', category: 'Food', duration: '1.5 hrs', cost: 250, lat: 13.0352, lng: 80.2675, description: 'Enjoy crispy ghee roast dosa, pongal, and brass-tumbler filter coffee.', planningNote: 'Best experienced in the morning or early evening.' },
+          { title: 'Santhome Cathedral Basilica', area: 'Mylapore', category: 'History', duration: '1 hr', cost: 0, lat: 13.0337, lng: 80.2776, description: 'Neo-Gothic white basilica overlooking the Bay of Bengal.', planningNote: 'Quiet museum on site; check visiting hours.' },
+          { title: 'Marina Beach Sunrise Stroll', area: 'Marina', category: 'Beaches', duration: '1.5 hrs', cost: 0, lat: 13.0500, lng: 80.2824, description: 'One of the world’s longest urban beaches, lively with walkers and local snacks.', planningNote: 'Swimming is not advised due to strong currents; sunrise is coolest.' },
+          { title: 'Fort St. George & Government Museum', area: 'Central Chennai', category: 'History', duration: '2.5 hrs', cost: 100, lat: 13.0797, lng: 80.2870, description: 'Historic colonial fort and renowned bronze sculpture gallery at Egmore.', planningNote: 'Carry a valid photo ID for Fort St. George entry; closed Fridays.' },
+          { title: 'Elliot’s Beach (Besant Nagar) Promenade', area: 'Besant Nagar', category: 'Beaches', duration: '2 hrs', cost: 0, lat: 12.9990, lng: 80.2715, description: 'Cleaner, relaxed neighbourhood beach lined with cafes and evening breeze.', planningNote: 'Ideal for evening strolls and casual coastal dining.' },
+          { title: 'Theosophical Society & Adyar Banyan', area: 'Adyar', category: 'Nature', duration: '1.5 hrs', cost: 0, lat: 13.0149, lng: 80.2610, description: 'Serene 260-acre coastal botanical sanctuary and heritage banyan grove.', planningNote: 'Check gate timings before visiting; maintain silence inside.' },
+          { title: 'Pondy Bazaar & T. Nagar Silk Shopping', area: 'T. Nagar', category: 'Shopping', duration: '2 hrs', cost: 500, lat: 13.0405, lng: 80.2337, description: 'Bustling shopping district famous for Kanchipuram silks and handicrafts.', planningNote: 'Pedestrian-friendly plaza; evenings get lively.' },
+          { title: 'DakshinaChitra Heritage Village', area: 'ECR', category: 'Culture', duration: '2.5 hrs', cost: 200, lat: 12.8235, lng: 80.2421, description: 'Living museum showcasing South Indian traditional homes, pottery, and folk arts.', planningNote: 'Closed Tuesdays; great for families and craft lovers.' },
+          { title: 'Siddha & Holistic Wellness Studio', area: 'Adyar', category: 'Wellness', duration: '1.5 hrs', cost: 900, lat: 13.0068, lng: 80.2572, description: 'Rejuvenating South Indian herbal oil therapy and mindfulness session.', planningNote: 'Advance booking recommended.' }
+        ],
+        notes: {
+          weather: 'Warm and humid year-round; December–February is pleasant, October–November brings northeast monsoon showers. Carry cotton wear and an umbrella.',
+          accessibility: 'Chennai Metro stations and major malls are wheelchair accessible; heritage streets can be busy.',
+          localRules: 'Respect temple dress codes and photography restrictions. Use Metro or app-based cabs for transparent fares.',
+          safety: 'Very safe city for solo and family travellers. Stay hydrated during midday heat.'
+        }
+      },
+      manali: {
+        name: 'Manali',
+        center: [32.2396, 77.1887],
+        places: [
+          { title: 'Hadimba Devi Temple & Cedar Forest', area: 'Old Manali', category: 'Culture', duration: '1.5 hrs', cost: 0, lat: 32.2484, lng: 77.1806, description: 'Ancient pagoda-style wooden temple set amidst towering deodar cedars.', planningNote: 'Morning visits are peaceful and misty.' },
+          { title: 'Old Manali Riverside Cafe Hopping', area: 'Old Manali', category: 'Food', duration: '2 hrs', cost: 500, lat: 32.2572, lng: 77.1818, description: 'Cozy hillside cafes serving Himachali siddu, trout, and wood-fired dishes.', planningNote: 'Walk along the Manalsu river bridge for scenic views.' },
+          { title: 'Jogini Waterfall Nature Trek', area: 'Vashisht', category: 'Nature', duration: '3 hrs', cost: 0, lat: 32.2755, lng: 77.1879, description: 'Scenic 3 km pine-forest trail leading to a cascading mountain waterfall.', planningNote: 'Wear sturdy hiking shoes and carry drinking water.' },
+          { title: 'Vashisht Natural Hot Springs', area: 'Vashisht', category: 'Wellness', duration: '1.5 hrs', cost: 0, lat: 32.2662, lng: 77.1882, description: 'Natural geothermal sulfur springs revered for soothing mountain fatigue.', planningNote: 'Separate bathing enclosures; keep belongings secure.' },
+          { title: 'Solang Valley Adventure Park', area: 'Solang', category: 'Adventure', duration: '3.5 hrs', cost: 1500, lat: 32.3166, lng: 77.1578, description: 'Paragliding, zorbing, ropeway gondola, and seasonal snow sports.', planningNote: 'Weather-dependent; leave early to avoid valley traffic.' },
+          { title: 'Mall Road & Tibetan Market', area: 'Mall Road', category: 'Shopping', duration: '2 hrs', cost: 400, lat: 32.2432, lng: 77.1892, description: 'Pedestrian street packed with Kullu shawls, woollens, and Tibetan crafts.', planningNote: 'Verify authentic handloom tags on Kullu shawls.' },
+          { title: 'Naggar Castle & Roerich Art Gallery', area: 'Naggar', category: 'History', duration: '2.5 hrs', cost: 150, lat: 32.1463, lng: 77.1731, description: '15th-century stone-and-wood Himalayan castle overlooking Kullu Valley.', planningNote: 'Combine with a scenic riverside lunch.' }
+        ],
+        notes: {
+          weather: 'Alpine mountain climate—cool summers and snowy winters. Always carry layered warm clothing, rain protection, and grippy footwear.',
+          accessibility: 'Hilly terrain with inclines and steps; Mall Road is relatively flat and easy to stroll.',
+          localRules: 'Do not litter in mountain valleys (plastic bans are strictly enforced). Respect monastery quiet zones.',
+          safety: 'Check highway/pass weather advisories before heading to Solang or Atal Tunnel. Acclimatize gradually.'
+        }
+      },
+      bengaluru: {
+        name: 'Bengaluru',
+        center: [12.9716, 77.5946],
+        places: [
+          { title: 'Lalbagh Botanical Garden & Glass House', area: 'South Bengaluru', category: 'Nature', duration: '2 hrs', cost: 50, lat: 12.9507, lng: 77.5848, description: '240-acre historic garden with ancient trees, lake, and Victorian glasshouse.', planningNote: 'Morning walk between 6 AM and 9 AM is refreshing.' },
+          { title: 'VV Puram Food Street & MTR Heritage', area: 'South Bengaluru', category: 'Food', duration: '1.5 hrs', cost: 350, lat: 12.9452, lng: 77.5753, description: 'Classic benne masala dosa, rava idli, and vibrant evening street snacks.', planningNote: 'VV Puram Food Street opens after 6:30 PM.' },
+          { title: 'Cubbon Park & Vidhana Soudha', area: 'Central Bengaluru', category: 'Nature', duration: '2 hrs', cost: 0, lat: 12.9763, lng: 77.5929, description: 'Green urban lung surrounded by Neo-Dravidian landmarks and museums.', planningNote: 'Closed to vehicular traffic on Sundays for pedestrians.' },
+          { title: 'Bangalore Palace', area: 'Central Bengaluru', category: 'History', duration: '2 hrs', cost: 280, lat: 12.9988, lng: 77.5921, description: 'Tudor-style royal residence with ornate wood carvings and audio tour.', planningNote: 'Check camera fee policy at the entrance.' },
+          { title: 'Church Street & Commercial Street', area: 'Central Bengaluru', category: 'Shopping', duration: '2 hrs', cost: 400, lat: 12.9752, lng: 77.6050, description: 'Independent bookstores, art cafes, and bustling fashion lanes.', planningNote: 'Accessible directly via MG Road Metro station.' },
+          { title: 'National Gallery of Modern Art', area: 'Central Bengaluru', category: 'Culture', duration: '2 hrs', cost: 50, lat: 12.9896, lng: 77.5878, description: 'Curated Indian art housed in a heritage mansion surrounded by lawns.', planningNote: 'Closed on Mondays and public holidays.' }
+        ],
+        notes: {
+          weather: 'Pleasant moderate temperatures year-round with sudden evening showers possible. Carry a light jacket and compact umbrella.',
+          accessibility: 'Namma Metro and major parks offer smooth walkways and ramps.',
+          localRules: 'Use Namma Metro to bypass peak-hour road traffic between central and outer zones.',
+          safety: 'Well-connected cosmopolitan city; use verified cabs or metro for late-evening commutes.'
+        }
+      },
+      kyoto: {
+        name: 'Kyoto',
+        center: [35.0116, 135.7681],
+        places: [
+          { title: 'Fushimi Inari Taisha Shrine', area: 'Southern Kyoto', category: 'History', duration: '2.5 hrs', cost: 0, lat: 34.9671, lng: 135.7727, description: 'Iconic mountainside Shinto shrine with thousands of vermilion torii gates.', planningNote: 'Visit early morning (before 8 AM) for peaceful photos.' },
+          { title: 'Kiyomizu-dera & Higashiyama Lanes', area: 'Higashiyama', category: 'Culture', duration: '2.5 hrs', cost: 300, lat: 34.9949, lng: 135.7850, description: 'Wooden hilltop temple overlooking maple valleys and preserved historic lanes.', planningNote: 'Wear comfortable walking shoes for sloped stone streets.' },
+          { title: 'Nishiki Market Food Stroll', area: 'Downtown Kyoto', category: 'Food', duration: '1.5 hrs', cost: 1200, lat: 35.0050, lng: 135.7649, description: 'Covered culinary arcade offering matcha sweets, yuba, and seasonal delicacies.', planningNote: 'Eat at designated shop stalls rather than while walking.' },
+          { title: 'Arashiyama Bamboo Grove & River', area: 'Arashiyama', category: 'Nature', duration: '2.5 hrs', cost: 0, lat: 35.0170, lng: 135.6713, description: 'Towering emerald bamboo stalks and scenic Togetsukyo Bridge.', planningNote: 'Combine with Tenryu-ji Garden nearby.' },
+          { title: 'Gion Traditional Quarter Walk', area: 'Higashiyama', category: 'Culture', duration: '1.5 hrs', cost: 0, lat: 35.0037, lng: 135.7785, description: 'Lantern-lit wooden machiya teahouses and serene Shirakawa canal.', planningNote: 'Follow local photography etiquette on private alleys.' },
+          { title: 'Zen Tea Ceremony & Garden', area: 'Higashiyama', category: 'Wellness', duration: '1.5 hrs', cost: 1800, lat: 35.0012, lng: 135.7760, description: 'Guided traditional matcha preparation in a serene tatami room.', planningNote: 'Reserve in advance; wear socks for tatami floors.' }
+        ],
+        notes: {
+          weather: 'Four distinct seasons; mild springs and autumns, warm summers, crisp winters. Dress in layers.',
+          accessibility: 'Public transit is highly punctual and accessible; historic temples may have stairs.',
+          localRules: 'Respect private alley signs in Gion, speak softly on trains, and carry a small bag for personal trash.',
+          safety: 'Extremely safe destination; carry an IC transit card and some cash for smaller shrines.'
+        }
+      },
+      paris: {
+        name: 'Paris',
+        center: [48.8566, 2.3522],
+        places: [
+          { title: 'Eiffel Tower & Champ de Mars', area: '7th Arrondissement', category: 'History', duration: '2 hrs', cost: 1800, lat: 48.8584, lng: 2.2945, description: 'World-famous iron lattice tower and manicured picnic lawns.', planningNote: 'Book summit tickets online well in advance.' },
+          { title: 'Louvre Museum & Tuileries Garden', area: '1st Arrondissement', category: 'Culture', duration: '3 hrs', cost: 2000, lat: 48.8606, lng: 2.3376, description: 'World’s largest art museum paired with classic Parisian garden promenades.', planningNote: 'Closed Tuesdays; reserve timed entry slot.' },
+          { title: 'Le Marais Cafes & Boulangeries', area: 'Le Marais', category: 'Food', duration: '2 hrs', cost: 1500, lat: 48.8575, lng: 2.3584, description: 'Cobblestone streets filled with artisan croissants, bistros, and falafel.', planningNote: 'Great area for relaxed afternoon coffee.' },
+          { title: 'Montmartre & Sacré-Cœur Basilica', area: 'Montmartre', category: 'Culture', duration: '2.5 hrs', cost: 0, lat: 48.8867, lng: 2.3431, description: 'Bohemian hilltop artists’ square with panoramic city views.', planningNote: 'Use the funicular if avoiding steep steps.' },
+          { title: 'Seine Riverfront & Notre-Dame Area', area: 'Île de la Cité', category: 'Nature', duration: '2 hrs', cost: 0, lat: 48.8530, lng: 2.3499, description: 'Scenic UNESCO riverside walkways and historic bookstalls (bouquinistes).', planningNote: 'Lovely during golden hour before sunset.' },
+          { title: 'Champs-Élysées & Galeries Lafayette', area: 'Central Paris', category: 'Shopping', duration: '2 hrs', cost: 500, lat: 48.8738, lng: 2.3320, description: 'Iconic boulevards and Art Nouveau stained-glass department store dome.', planningNote: 'Free rooftop viewpoint at Galeries Lafayette.' }
+        ],
+        notes: {
+          weather: 'Temperate European climate; mild summers and chilly winters with occasional rain. Carry a compact umbrella and walking shoes.',
+          accessibility: 'Bus network and newer Metro lines offer step-free access; older Metro stations have stairs.',
+          localRules: 'Greet shopkeepers with "Bonjour" when entering. Validate transit tickets properly.',
+          safety: 'Keep bags zipped in crowded tourist zones and Metro stations.'
+        }
+      }
+    };
+
+    /* =========================================================================
+       3. INITIALIZATION & UI HELPERS
+    ========================================================================= */
+    document.addEventListener('DOMContentLoaded', () => {
+      renderInterestChips();
+      setDefaultDates();
+      renderSavedTrips();
+
+      // Mobile menu toggle
+      document.getElementById('mobile-menu-btn').addEventListener('click', () => {
+        document.getElementById('mobile-menu').classList.toggle('hidden');
+      });
+
+      // Hero search Enter key support
+      document.getElementById('hero-search-input').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          startPlanningFromHero();
+        }
+      });
+
+      // Date change live check for > 10 days notice
+      document.getElementById('start-date').addEventListener('change', checkLongTripNotice);
+      document.getElementById('end-date').addEventListener('change', checkLongTripNotice);
+
+      // Form submissions
+      document.getElementById('trip-form').addEventListener('submit', handleTripFormSubmit);
+      document.getElementById('activity-modal-form').addEventListener('submit', handleActivityModalSave);
+    });
+
+    function closeMobileMenu() {
+      document.getElementById('mobile-menu').classList.add('hidden');
+    }
+
+    function setDefaultDates() {
+      const today = new Date();
+      const start = new Date(today);
+      start.setDate(today.getDate() + 2);
+      const end = new Date(start);
+      end.setDate(start.getDate() + 2); // 3-day default trip
+
+      document.getElementById('start-date').value = formatDateISO(start);
+      document.getElementById('end-date').value = formatDateISO(end);
+    }
+
+    function formatDateISO(date) {
+      const y = date.getFullYear();
+      const m = String(date.getMonth() + 1).padStart(2, '0');
+      const d = String(date.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function formatDisplayDate(isoStr) {
+      if (!isoStr) return '';
+      const d = new Date(isoStr + 'T00:00:00');
+      return d.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+    }
+
+    function formatINR(amount) {
+      const num = Math.max(0, Math.round(Number(amount) || 0));
+      return '₹' + num.toLocaleString('en-IN');
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const colors = {
+        success: 'bg-navy-900 text-white border-l-4 border-brand-teal',
+        error: 'bg-red-700 text-white border-l-4 border-red-300',
+        info: 'bg-navy-800 text-white border-l-4 border-brand-blue'
+      };
+      toast.className = `${colors[type] || colors.info} px-4 py-3 rounded-xl shadow-lg text-xs sm:text-sm font-medium flex items-center justify-between gap-3 transition-all duration-300`;
+      toast.innerHTML = `<span>${escapeHTML(message)}</span>`;
+      container.appendChild(toast);
+
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateY(8px)';
+        setTimeout(() => toast.remove(), 300);
+      }, 3400);
+    }
+
+    function escapeHTML(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    /* =========================================================================
+       4. HERO & FORM INTERACTIONS
+    ========================================================================= */
+    function startPlanningFromHero() {
+      const val = document.getElementById('hero-search-input').value.trim();
+      if (val) {
+        document.getElementById('destination').value = val;
+      }
+      document.getElementById('plan-trip').scrollIntoView({ behavior: 'smooth' });
+      setTimeout(() => document.getElementById('destination').focus(), 450);
+    }
+
+    function pickPopularDestination(city) {
+      document.getElementById('hero-search-input').value = city;
+      document.getElementById('destination').value = city;
+      document.getElementById('plan-trip').scrollIntoView({ behavior: 'smooth' });
+      clearInlineError('err-destination');
+    }
+
+    function renderInterestChips() {
+      const container = document.getElementById('interest-chips');
+      container.innerHTML = ALL_INTERESTS.map(item => {
+        const isSelected = selectedInterests.has(item.id);
+        return `
+          <button
+            type="button"
+            onclick="toggleInterest('${item.id}')"
+            class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border transition flex items-center gap-1.5 ${
+              isSelected
+                ? 'bg-brand-teal text-white border-brand-teal shadow-sm'
+                : 'bg-slate-50 text-slate-700 border-slate-200 hover:border-slate-300 hover:bg-slate-100'
+            }"
+          >
+            <span>${item.icon}</span>
+            <span>${item.id}</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function toggleInterest(id) {
+      if (selectedInterests.has(id)) {
+        selectedInterests.delete(id);
+      } else {
+        selectedInterests.add(id);
+      }
+      renderInterestChips();
+      if (selectedInterests.size > 0) clearInlineError('err-interests');
+    }
+
+    function selectAllInterests() {
+      selectedInterests = new Set(['History', 'Food', 'Nature', 'Culture']);
+      renderInterestChips();
+      clearInlineError('err-interests');
+    }
+
+    function showInlineError(elId, msg) {
+      const el = document.getElementById(elId);
+      el.textContent = msg;
+      el.classList.remove('hidden');
+    }
+
+    function clearInlineError(elId) {
+      const el = document.getElementById(elId);
+      el.textContent = '';
+      el.classList.add('hidden');
+    }
+
+    function getTripDayCount(startStr, endStr) {
+      if (!startStr || !endStr) return 0;
+      const start = new Date(startStr + 'T00:00:00');
+      const end = new Date(endStr + 'T00:00:00');
+      const diffMs = end - start;
+      return Math.floor(diffMs / (1000 * 60 * 60 * 24)) + 1;
+    }
+
+    function checkLongTripNotice() {
+      const startStr = document.getElementById('start-date').value;
+      const endStr = document.getElementById('end-date').value;
+      const days = getTripDayCount(startStr, endStr);
+      const notice = document.getElementById('long-trip-notice');
+      if (days > 10) {
+        document.getElementById('long-trip-notice-text').textContent =
+          `Your selected trip spans ${days} days. To keep the schedule detailed and manageable, we will cap the generated draft at 10 days (you can still customize or add activities).`;
+        notice.classList.remove('hidden');
+      } else {
+        notice.classList.add('hidden');
+      }
+    }
+
+    function validateTripForm() {
+      let isValid = true;
+      ['err-destination', 'err-start-date', 'err-end-date', 'err-travellers', 'err-interests'].forEach(clearInlineError);
+
+      const destination = document.getElementById('destination').value.trim();
+      const startDate = document.getElementById('start-date').value;
+      const endDate = document.getElementById('end-date').value;
+      const travellers = parseInt(document.getElementById('travellers').value, 10);
+
+      if (!destination) {
+        showInlineError('err-destination', 'Please enter a destination city or region.');
+        isValid = false;
+      }
+
+      if (!startDate) {
+        showInlineError('err-start-date', 'Please select a start date.');
+        isValid = false;
+      }
+
+      if (!endDate) {
+        showInlineError('err-end-date', 'Please select an end date.');
+        isValid = false;
+      } else if (startDate && endDate < startDate) {
+        showInlineError('err-end-date', 'End date cannot be earlier than start date.');
+        isValid = false;
+      }
+
+      if (isNaN(travellers) || travellers < 1) {
+        showInlineError('err-travellers', 'Number of travellers must be at least 1.');
+        isValid = false;
+      }
+
+      if (selectedInterests.size === 0) {
+        showInlineError('err-interests', 'Please select at least one interest.');
+        isValid = false;
+      }
+
+      return isValid;
+    }
+
+    /* =========================================================================
+       5. GEMINI API INTEGRATION + EXPONENTIAL BACKOFF + FALLBACK ENGINE
+    ========================================================================= */
+    async function fetchWithBackoff(url, options, maxRetries = 3) {
+      let delay = 1000;
+      for (let attempt = 0; attempt <= maxRetries; attempt++) {
+        try {
+          const response = await fetch(url, options);
+          if (response.ok) return response;
+          if (response.status === 429 || response.status >= 500) {
+            if (attempt < maxRetries) {
+              await new Promise(r => setTimeout(r, delay));
+              delay *= 2;
+              continue;
+            }
+          }
+          throw new Error(`HTTP ${response.status}`);
+        } catch (err) {
+          if (attempt < maxRetries) {
+            await new Promise(r => setTimeout(r, delay));
+            delay *= 2;
+          } else {
+            throw err;
+          }
+        }
+      }
+    }
+
+    async function callGeminiItineraryAPI(params) {
+      const token = window.getAccessToken ? await window.getAccessToken() : null;
+      if (!token) throw new Error('Please sign in before generating an AI itinerary.');
+      const response = await fetch('/api/ai/itinerary', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify(params)
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(result.error || 'AI itinerary generation failed.');
+      return validateAndNormalizePlan(result.plan, params, 'ai');
+    }
+
+    function validateAndNormalizePlan(data, params, source) {
+      if (!data || !Array.isArray(data.days) || data.days.length === 0) {
+        throw new Error('Invalid itinerary structure');
+      }
+
+      const start = new Date(params.startDate + 'T00:00:00');
+      const normalizedDays = data.days.slice(0, params.numDays).map((day, idx) => {
+        const d = new Date(start);
+        d.setDate(start.getDate() + idx);
+        const acts = Array.isArray(day.activities) ? day.activities.map(a => ({
+          title: String(a.title || 'Local Sightseeing'),
+          timeSlot: ['Morning', 'Afternoon', 'Evening'].includes(a.timeSlot) ? a.timeSlot : 'Morning',
+          area: String(a.area || 'Central Area'),
+          category: String(a.category || params.interests[0] || 'Culture'),
+          description: String(a.description || 'Explore this recommended local highlight.'),
+          duration: String(a.duration || '2 hrs'),
+          estimatedCostPerPersonINR: Math.max(0, Math.round(Number(a.estimatedCostPerPersonINR) || 0)),
+          lat: Number.isFinite(Number(a.lat)) ? Number(a.lat) : 20.5937,
+          lng: Number.isFinite(Number(a.lng)) ? Number(a.lng) : 78.9629,
+          planningNote: String(a.planningNote || 'Check current opening hours before visiting.')
+        })) : [];
+
+        return {
+          dayNumber: idx + 1,
+          date: formatDateISO(d),
+          areaFocus: String(day.areaFocus || (acts[0]?.area) || 'City Center'),
+          activities: acts
+        };
+      });
+
+      const b = data.budget || {};
+      const normalizedBudget = {
+        accommodation: Math.max(0, Math.round(Number(b.accommodation) || 0)),
+        food: Math.max(0, Math.round(Number(b.food) || 0)),
+        localTransport: Math.max(0, Math.round(Number(b.localTransport) || 0)),
+        activityFees: Math.max(0, Math.round(Number(b.activityFees) || 0)),
+        contingency: Math.max(0, Math.round(Number(b.contingency) || 0))
+      };
+
+      const notes = data.travelNotes || {};
+      return {
+        id: 'trip_' + Date.now(),
+        destination: data.destination || params.destination,
+        startDate: params.startDate,
+        endDate: params.endDate,
+        numDays: normalizedDays.length,
+        originalRequestedDays: params.originalRequestedDays,
+        travellers: params.travellers,
+        budgetLevel: params.budget,
+        interests: [...params.interests],
+        pace: params.pace,
+        source: source, // 'ai' or 'fallback'
+        fallbackNotices: [],
+        days: normalizedDays,
+        budget: normalizedBudget,
+        travelNotes: {
+          weather: notes.weather || 'Check seasonal weather forecasts before packing. Carry comfortable walking shoes and essentials.',
+          accessibility: notes.accessibility || 'Verify wheelchair access and terrain conditions directly with attractions before visiting.',
+          localRules: notes.localRules || 'Respect local customs, dress codes at heritage or religious sites, and photography guidelines.',
+          safety: notes.safety || 'Use verified local transport, keep digital copies of IDs, and stay aware of your surroundings.'
+        }
+      };
+    }
+
+    /**
+     * Rule-Based Fallback Generator (Offline / API Failure)
+     */
+    function generateRuleBasedFallback(params) {
+      const key = params.destination.trim().toLowerCase();
+      const matchedKey = Object.keys(SAMPLE_CITIES).find(k => key.includes(k) || k.includes(key));
+      const cityData = matchedKey ? SAMPLE_CITIES[matchedKey] : createGenericCityDataset(params.destination);
+
+      const perDayCount = PACE_COUNTS[params.pace] || 3;
+      const notices = [];
+      notices.push({
+        type: 'warning',
+        text: 'External AI service unavailable — showing curated sample data based on your preferences.'
+      });
+
+      // Filter by selected interests
+      let matchingPlaces = cityData.places.filter(p =>
+        params.interests.some(i => i.toLowerCase() === p.category.toLowerCase())
+      );
+
+      if (matchingPlaces.length === 0) {
+        notices.push({
+          type: 'info',
+          text: `No exact matches were found for "${params.interests.join(', ')}" in our sample dataset for ${cityData.name}. Showing popular nearby alternatives — you can adjust filters or edit any card.`
+        });
+        matchingPlaces = [...cityData.places];
+      } else if (matchingPlaces.length < params.numDays * perDayCount) {
+        // Append remaining city places so multi-day trips have enough variety
+        const others = cityData.places.filter(p => !matchingPlaces.includes(p));
+        matchingPlaces = [...matchingPlaces, ...others];
+      }
+
+      // Low budget prioritization
+      if (params.budget === 'Low') {
+        matchingPlaces.sort((a, b) => a.cost - b.cost);
+        notices.push({
+          type: 'teal',
+          text: 'Low Budget Mode active: Free and lower-cost attractions are prioritized. Costs shown are approximate estimates; verify current entry fees.'
+        });
+      } else {
+        // Group nearby places by area to minimize backtracking
+        matchingPlaces.sort((a, b) => a.area.localeCompare(b.area));
+      }
+
+      // Build days
+      const timeSlotsOrder = perDayCount === 2
+        ? ['Morning', 'Afternoon']
+        : perDayCount === 3
+          ? ['Morning', 'Afternoon', 'Evening']
+          : ['Morning', 'Morning', 'Afternoon', 'Evening'];
+
+      const days = [];
+      let poolIndex = 0;
+      const start = new Date(params.startDate + 'T00:00:00');
+      let totalActivityFeesPerPerson = 0;
+
+      for (let d = 0; d < params.numDays; d++) {
+        const currentDate = new Date(start);
+        currentDate.setDate(start.getDate() + d);
+        const dayActivities = [];
+
+        for (let s = 0; s < perDayCount; s++) {
+          const item = matchingPlaces[poolIndex % matchingPlaces.length];
+          poolIndex++;
+          const costVal = params.budget === 'Low' ? Math.min(item.cost, 300) : item.cost;
+          totalActivityFeesPerPerson += costVal;
+
+          dayActivities.push({
+            title: item.title,
+            timeSlot: timeSlotsOrder[s] || 'Afternoon',
+            area: item.area,
+            category: item.category,
+            description: item.description,
+            duration: item.duration,
+            estimatedCostPerPersonINR: costVal,
+            lat: item.lat,
+            lng: item.lng,
+            planningNote: item.planningNote
+          });
+        }
+
+        // Determine primary area focus for this day
+        const areaCounts = {};
+        dayActivities.forEach(a => { areaCounts[a.area] = (areaCounts[a.area] || 0) + 1; });
+        const topArea = Object.entries(areaCounts).sort((a, b) => b[1] - a[1])[0]?.[0] || 'Central District';
+
+        days.push({
+          dayNumber: d + 1,
+          date: formatDateISO(currentDate),
+          areaFocus: topArea,
+          activities: dayActivities
+        });
+      }
+
+      // Budget calculation (Whole Group in INR)
+      const dailyRates = {
+        Low: { stay: 1100, food: 600, transport: 350 },
+        Moderate: { stay: 2800, food: 1300, transport: 800 },
+        Luxury: { stay: 7500, food: 3200, transport: 2000 }
+      };
+      const rate = dailyRates[params.budget] || dailyRates.Moderate;
+      const rooms = Math.ceil(params.travellers / 2);
+      const nights = Math.max(1, params.numDays - 1);
+
+      const accommodation = rate.stay * rooms * nights;
+      const food = rate.food * params.travellers * params.numDays;
+      const localTransport = rate.transport * Math.ceil(params.travellers / 3) * params.numDays;
+      const activityFees = totalActivityFeesPerPerson * params.travellers;
+      const contingency = Math.round((accommodation + food + localTransport + activityFees) * 0.1);
+
+      const plan = validateAndNormalizePlan({
+        destination: cityData.name,
+        days,
+        budget: { accommodation, food, localTransport, activityFees, contingency },
+        travelNotes: cityData.notes
+      }, params, 'fallback');
+
+      plan.fallbackNotices = notices;
+      return plan;
+    }
+
+    function createGenericCityDataset(destName) {
+      const cleanName = destName.trim();
+      const baseLat = 22.5726;
+      const baseLng = 78.9629;
+      return {
+        name: cleanName,
+        center: [baseLat, baseLng],
+        places: [
+          { title: `${cleanName} Old Town Heritage Walk`, area: 'Old Quarter', category: 'History', duration: '2 hrs', cost: 100, lat: baseLat + 0.012, lng: baseLng - 0.01, description: `Guided walk through the historic heart and landmarks of ${cleanName}.`, planningNote: 'Check local walking tour timings and wear comfortable shoes.' },
+          { title: `${cleanName} City Museum & Cultural Center`, area: 'Old Quarter', category: 'Culture', duration: '2 hrs', cost: 200, lat: baseLat + 0.016, lng: baseLng - 0.005, description: `Discover regional art, crafts, and history of ${cleanName}.`, planningNote: 'Verify weekly closing days before visiting.' },
+          { title: `Local Culinary & Street Food Trail`, area: 'Central Market', category: 'Food', duration: '1.5 hrs', cost: 400, lat: baseLat + 0.004, lng: baseLng + 0.008, description: `Sample signature dishes and local specialties in ${cleanName}.`, planningNote: 'Ask about spice levels and dietary options.' },
+          { title: `${cleanName} Botanical Park & Scenic Overlook`, area: 'Green Belt', category: 'Nature', duration: '2 hrs', cost: 50, lat: baseLat - 0.014, lng: baseLng + 0.015, description: `Relaxing green trails and scenic city viewpoints.`, planningNote: 'Best visited in the morning or before sunset.' },
+          { title: `Artisan Handicrafts & Bazaar Street`, area: 'Central Market', category: 'Shopping', duration: '2 hrs', cost: 300, lat: baseLat + 0.002, lng: baseLng + 0.012, description: `Browse locally crafted souvenirs, textiles, and spices.`, planningNote: 'Carry small cash for independent stalls.' },
+          { title: `Outdoor Cycling / Scenic Excursion`, area: 'Green Belt', category: 'Adventure', duration: '2.5 hrs', cost: 800, lat: baseLat - 0.018, lng: baseLng + 0.02, description: `Active half-day outdoor experience exploring the outskirts of ${cleanName}.`, planningNote: 'Confirm weather conditions and safety equipment.' },
+          { title: `Traditional Spa & Mindfulness Retreat`, area: 'Riverside', category: 'Wellness', duration: '1.5 hrs', cost: 1000, lat: baseLat - 0.006, lng: baseLng - 0.014, description: `Unwind with a relaxing wellness session after sightseeing.`, planningNote: 'Reserve appointments ahead of time.' },
+          { title: `Waterfront / Lake Promenade`, area: 'Riverside', category: 'Beaches', duration: '1.5 hrs', cost: 0, lat: baseLat - 0.008, lng: baseLng - 0.018, description: `Peaceful evening walk along the water with sunset views.`, planningNote: 'Free public access; pleasant after 5 PM.' }
+        ],
+        notes: {
+          weather: `Check the 7-day forecast for ${cleanName} before packing. Bring comfortable walking shoes and weather-appropriate layers.`,
+          accessibility: 'Confirm step-free access at historic monuments and local transit hubs in advance.',
+          localRules: 'Respect local customs, dress codes at cultural sites, and eco-friendly waste guidelines.',
+          safety: 'Use official transit or verified cab services and keep emergency numbers handy.'
+        }
+      };
+    }
+
+    /* =========================================================================
+       6. FORM SUBMISSION ORCHESTRATION
+    ========================================================================= */
+    async function handleTripFormSubmit(e) {
+      e.preventDefault();
+      if (!validateTripForm()) {
+        showToast('Please fix the highlighted form errors.', 'error');
+        return;
+      }
+
+      const destination = document.getElementById('destination').value.trim();
+      const startDate = document.getElementById('start-date').value;
+      const endDate = document.getElementById('end-date').value;
+      const travellers = parseInt(document.getElementById('travellers').value, 10);
+      const budget = document.querySelector('input[name="budget"]:checked').value;
+      const pace = document.querySelector('input[name="pace"]:checked').value;
+      const forceOffline = document.getElementById('offline-fallback-toggle').checked;
+
+      const rawDays = getTripDayCount(startDate, endDate);
+      const numDays = Math.min(10, Math.max(1, rawDays));
+
+      const params = {
+        destination,
+        startDate,
+        endDate,
+        numDays,
+        originalRequestedDays: rawDays,
+        travellers,
+        budget,
+        interests: Array.from(selectedInterests),
+        pace
+      };
+
+      setGenerateLoading(true);
+
+      try {
+        let plan;
+        if (forceOffline) {
+          await new Promise(r => setTimeout(r, 450));
+          plan = generateRuleBasedFallback(params);
+        } else {
+          try {
+            plan = await callGeminiItineraryAPI(params);
+            if (params.budget === 'Low') {
+              plan.fallbackNotices.push({
+                type: 'teal',
+                text: 'Low Budget Mode active: Lower-cost and free attractions have been prioritized. All costs are approximate estimates.'
+              });
+            }
+          } catch (apiErr) {
+            // Graceful fallback to rule-based engine
+            plan = generateRuleBasedFallback(params);
+          }
+        }
+
+        currentTrip = plan;
+        activeDayFilter = 'all';
+        activeMapDayFilter = 'all';
+        renderWorkspace();
+
+        const ws = document.getElementById('workspace-section');
+        ws.classList.remove('hidden');
+        switchWorkspaceTab('itinerary');
+        ws.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        showToast(`Itinerary ready for ${plan.destination}!`, 'success');
+      } finally {
+        setGenerateLoading(false);
+      }
+    }
+
+    function setGenerateLoading(isLoading) {
+      const btn = document.getElementById('generate-btn');
+      const icon = document.getElementById('generate-btn-icon');
+      const spinner = document.getElementById('generate-spinner');
+      const text = document.getElementById('generate-btn-text');
+
+      btn.disabled = isLoading;
+      if (isLoading) {
+        icon.classList.add('hidden');
+        spinner.classList.remove('hidden');
+        text.textContent = 'Crafting Your Itinerary...';
+      } else {
+        icon.classList.remove('hidden');
+        spinner.classList.add('hidden');
+        text.textContent = 'Generate My Itinerary';
+      }
+    }
+
+    /* =========================================================================
+       7. WORKSPACE RENDERING (TABS, ITINERARY, BUDGET, NOTES, PRINT)
+    ========================================================================= */
+    function renderWorkspace() {
+      if (!currentTrip) return;
+
+      // Header badges & title
+      document.getElementById('trip-heading').textContent = `${currentTrip.destination} — ${currentTrip.numDays}-Day Itinerary`;
+      document.getElementById('trip-subheading').textContent =
+        `${formatDisplayDate(currentTrip.startDate)} to ${formatDisplayDate(currentTrip.endDate)} • ${currentTrip.travellers} Traveller${currentTrip.travellers > 1 ? 's' : ''} • Interests: ${currentTrip.interests.join(', ')}`;
+
+      const srcBadge = document.getElementById('trip-source-badge');
+      srcBadge.textContent = currentTrip.source === 'ai' ? 'AI Personalized' : 'Curated Sample Mode';
+      srcBadge.className = currentTrip.source === 'ai'
+        ? 'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-teal-50 text-brand-teal border border-teal-200'
+        : 'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200';
+
+      document.getElementById('trip-pace-badge').textContent = `${currentTrip.pace} Pace`;
+      document.getElementById('trip-budget-badge').textContent = `${currentTrip.budgetLevel} Budget`;
+
+      // Status banners
+      const bannerEl = document.getElementById('status-banners');
+      const banners = [...(currentTrip.fallbackNotices || [])];
+      if (currentTrip.originalRequestedDays > 10) {
+        banners.push({
+          type: 'info',
+          text: `Note: Your trip spanned ${currentTrip.originalRequestedDays} days, so we generated a detailed 10-day itinerary draft.`
+        });
+      }
+
+      bannerEl.innerHTML = banners.map(b => {
+        const cls = b.type === 'warning'
+          ? 'bg-amber-50 border-amber-200 text-amber-900'
+          : b.type === 'teal'
+            ? 'bg-teal-50 border-teal-200 text-teal-900'
+            : 'bg-blue-50 border-blue-200 text-navy-900';
+        return `
+          <div class="rounded-xl border px-4 py-3 text-xs sm:text-sm font-medium flex items-center gap-2.5 ${cls}">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="m11.25 11.25.041-.02a.75.75 0 0 1 1.063.852l-.708 2.836a.75.75 0 0 0 1.063.853l.041-.021M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9-3.75h.008v.008H12V8.25Z"/></svg>
+            <span>${escapeHTML(b.text)}</span>
+          </div>
+        `;
+      }).join('');
+
+      renderDayFilterTabs();
+      renderItineraryDays();
+      renderBudgetSection();
+      renderTravelNotes();
+      renderPrintExtraSummary();
+
+      if (activeWorkspaceTab === 'map') {
+        renderLeafletMap();
+      }
+    }
+
+    function navigateToWorkspaceTab(tabName) {
+      if (!currentTrip) {
+        showToast('Generate or reopen a trip first to view this section.', 'info');
+        document.getElementById('plan-trip').scrollIntoView({ behavior: 'smooth' });
+        return;
+      }
+      const ws = document.getElementById('workspace-section');
+      ws.classList.remove('hidden');
+      switchWorkspaceTab(tabName);
+      ws.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function switchWorkspaceTab(tabName) {
+      activeWorkspaceTab = tabName;
+
+      // Update button styles
+      document.querySelectorAll('.workspace-tab-btn').forEach(btn => {
+        const isTarget = btn.dataset.tab === tabName;
+        btn.className = isTarget
+          ? 'workspace-tab-btn px-4 py-2.5 rounded-xl text-sm font-semibold transition flex items-center gap-2 bg-brand-blue text-white shadow-sm'
+          : 'workspace-tab-btn px-4 py-2.5 rounded-xl text-sm font-semibold transition flex items-center gap-2 bg-slate-100 text-slate-700 hover:bg-slate-200';
+      });
+
+      // Show/Hide panels
+      document.querySelectorAll('.workspace-panel').forEach(p => p.classList.add('hidden'));
+      document.getElementById(`tab-panel-${tabName}`).classList.remove('hidden');
+
+      if (tabName === 'map') {
+        setTimeout(() => renderLeafletMap(), 50);
+      }
+    }
+
+    /* =========================================================================
+       8. ITINERARY VIEW & HUMAN-CONTROLLED EDITING
+    ========================================================================= */
+    function renderDayFilterTabs() {
+      const container = document.getElementById('day-filter-tabs');
+      let html = `
+        <button type="button" onclick="setDayFilter('all')" class="shrink-0 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition ${
+          activeDayFilter === 'all' ? 'bg-navy-900 text-white shadow-sm' : 'bg-white text-slate-700 border border-slate-200 hover:bg-slate-50'
+        }">All Days (${currentTrip.days.length})</button>
+      `;
+
+      currentTrip.days.forEach((day, idx) => {
+        const isActive = activeDayFilter === idx;
+        html += `
+          <button type="button" onclick="setDayFilter(${idx})" class="shrink-0 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition ${
+            isActive ? 'bg-navy-900 text-white shadow-sm' : 'bg-white text-slate-700 border border-slate-200 hover:bg-slate-50'
+          }">Day ${day.dayNumber} <span class="font-normal opacity-75">• ${escapeHTML(day.areaFocus)}</span></button>
+        `;
+      });
+
+      container.innerHTML = html;
+    }
+
+    function setDayFilter(val) {
+      activeDayFilter = val;
+      renderDayFilterTabs();
+      renderItineraryDays();
+    }
+
+    function renderItineraryDays() {
+      const container = document.getElementById('itinerary-days-container');
+      const daysToRender = activeDayFilter === 'all'
+        ? currentTrip.days.map((d, idx) => ({ day: d, idx }))
+        : [{ day: currentTrip.days[activeDayFilter], idx: activeDayFilter }];
+
+      container.innerHTML = daysToRender.map(({ day, idx }) => {
+        const color = DAY_COLORS[idx % DAY_COLORS.length];
+        const activitiesHtml = day.activities.length === 0
+          ? `<div class="p-6 text-center text-sm text-slate-500 bg-slate-50 rounded-xl border border-dashed border-slate-300">No activities planned for this day yet. Click "+ Add Custom Activity" below to add one.</div>`
+          : day.activities.map((act, actIdx) => renderActivityCard(idx, actIdx, act, day.activities.length)).join('');
+
+        return `
+          <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden print-card print-break-avoid">
+            <!-- Day Header -->
+            <div class="px-5 py-4 bg-slate-50 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div class="flex items-center gap-3">
+                <span class="w-9 h-9 rounded-xl text-white font-extrabold text-sm flex items-center justify-center shrink-0 shadow-xs" style="background-color:${color}">
+                  D${day.dayNumber}
+                </span>
+                <div>
+                  <h3 class="text-base sm:text-lg font-bold text-navy-900">Day ${day.dayNumber} — ${escapeHTML(day.areaFocus)}</h3>
+                  <p class="text-xs text-slate-500">${formatDisplayDate(day.date)} • ${day.activities.length} planned stop${day.activities.length === 1 ? '' : 's'}</p>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onclick="openActivityModal(${idx}, -1)"
+                class="no-print self-start sm:self-auto px-3.5 py-2 rounded-xl bg-white hover:bg-blue-50 text-brand-blue border border-blue-200 text-xs font-semibold transition flex items-center gap-1.5"
+              >
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/></svg>
+                <span>Add Custom Activity</span>
+              </button>
+            </div>
+
+            <!-- Activities List -->
+            <div class="p-4 sm:p-5 space-y-3.5">
+              ${activitiesHtml}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderActivityCard(dayIdx, actIdx, act, totalInDay) {
+      const slotStyles = {
+        Morning: 'bg-amber-50 text-amber-800 border-amber-200',
+        Afternoon: 'bg-sky-50 text-sky-800 border-sky-200',
+        Evening: 'bg-indigo-50 text-indigo-800 border-indigo-200'
+      };
+      const slotCls = slotStyles[act.timeSlot] || 'bg-slate-100 text-slate-700 border-slate-200';
+
+      return `
+        <div class="rounded-xl border border-slate-200/90 hover:border-slate-300 bg-white p-4 transition print-break-avoid">
+          <div class="flex flex-col md:flex-row md:items-start justify-between gap-3">
+            <div class="flex-1 min-w-0">
+              <!-- Badges Row -->
+              <div class="flex flex-wrap items-center gap-2 mb-2">
+                <span class="px-2.5 py-0.5 rounded-full text-xs font-bold border ${slotCls}">${escapeHTML(act.timeSlot)}</span>
+                <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-teal-50 text-brand-teal border border-teal-200/70">📍 ${escapeHTML(act.area)}</span>
+                <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700">${escapeHTML(act.category)}</span>
+                <span class="text-xs font-medium text-slate-500">⏱ ${escapeHTML(act.duration)}</span>
+                <span class="text-xs font-bold text-navy-900 bg-blue-50 px-2 py-0.5 rounded-md">${act.estimatedCostPerPersonINR === 0 ? 'Free / ₹0' : formatINR(act.estimatedCostPerPersonINR) + ' / person'}</span>
+              </div>
+
+              <!-- Title & Description -->
+              <h4 class="text-base font-bold text-navy-900">${escapeHTML(act.title)}</h4>
+              <p class="text-sm text-slate-600 mt-1 leading-relaxed">${escapeHTML(act.description)}</p>
+
+              <!-- Practical Planning Note -->
+              <div class="mt-2.5 text-xs text-slate-600 bg-slate-50 rounded-lg px-3 py-2 border border-slate-100 flex items-start gap-2">
+                <span class="text-brand-teal font-bold shrink-0">Tip:</span>
+                <span>${escapeHTML(act.planningNote)}</span>
+              </div>
+            </div>
+
+            <!-- Human-Controlled Editing Toolbar -->
+            <div class="no-print flex flex-wrap md:flex-col items-center md:items-end gap-1.5 shrink-0 pt-2 md:pt-0 border-t md:border-t-0 border-slate-100">
+              <div class="flex items-center gap-1">
+                <button type="button" title="Move Up" onclick="moveActivity(${dayIdx}, ${actIdx}, -1)" ${actIdx === 0 ? 'disabled' : ''} class="p-1.5 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-100 disabled:opacity-35 disabled:cursor-not-allowed transition">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="m4.5 15.75 7.5-7.5 7.5 7.5"/></svg>
+                </button>
+                <button type="button" title="Move Down" onclick="moveActivity(${dayIdx}, ${actIdx}, 1)" ${actIdx === totalInDay - 1 ? 'disabled' : ''} class="p-1.5 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-100 disabled:opacity-35 disabled:cursor-not-allowed transition">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5"/></svg>
+                </button>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button type="button" onclick="openActivityModal(${dayIdx}, ${actIdx})" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-navy-900 text-xs font-semibold transition">Edit</button>
+                <button type="button" onclick="replaceActivity(${dayIdx}, ${actIdx}, this)" class="px-2.5 py-1.5 rounded-lg bg-teal-50 hover:bg-teal-100 text-brand-teal text-xs font-semibold transition">Replace</button>
+                <button type="button" onclick="deleteActivity(${dayIdx}, ${actIdx})" class="px-2.5 py-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 text-xs font-semibold transition">Delete</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function moveActivity(dayIdx, actIdx, direction) {
+      const list = currentTrip.days[dayIdx].activities;
+      const targetIdx = actIdx + direction;
+      if (targetIdx < 0 || targetIdx >= list.length) return;
+      [list[actIdx], list[targetIdx]] = [list[targetIdx], list[actIdx]];
+      renderWorkspace();
+    }
+
+    function deleteActivity(dayIdx, actIdx) {
+      const removed = currentTrip.days[dayIdx].activities.splice(actIdx, 1)[0];
+      renderWorkspace();
+      showToast(`Removed "${removed.title}" from Day ${dayIdx + 1}.`, 'info');
+    }
+
+    async function replaceActivity(dayIdx, actIdx, btnEl) {
+      const oldAct = currentTrip.days[dayIdx].activities[actIdx];
+      const originalText = btnEl.textContent;
+      btnEl.disabled = true;
+      btnEl.textContent = '...';
+
+      const existingTitles = new Set(
+        currentTrip.days.flatMap(d => d.activities.map(a => a.title.toLowerCase()))
+      );
+
+      let replacement = null;
+      const forceOffline = document.getElementById('offline-fallback-toggle').checked;
+
+      if (!forceOffline) {
+        try {
+          const apiKey = "";
+          const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+          const payload = {
+            contents: [{
+              parts: [{
+                text: `Suggest ONE alternative travel activity in ${currentTrip.destination} near ${oldAct.area} for the ${oldAct.timeSlot} slot.
+Budget: ${currentTrip.budgetLevel}. Interests: ${currentTrip.interests.join(', ')}.
+Do NOT suggest any of these existing places: ${Array.from(existingTitles).join(', ')}.
+Return JSON matching the schema.`
+              }]
+            }],
+            generationConfig: {
+              responseMimeType: "application/json",
+              responseSchema: {
+                type: "OBJECT",
+                properties: {
+                  title: { type: "STRING" },
+                  timeSlot: { type: "STRING" },
+                  area: { type: "STRING" },
+                  category: { type: "STRING" },
+                  description: { type: "STRING" },
+                  duration: { type: "STRING" },
+                  estimatedCostPerPersonINR: { type: "NUMBER" },
+                  lat: { type: "NUMBER" },
+                  lng: { type: "NUMBER" },
+                  planningNote: { type: "STRING" }
+                },
+                required: ["title", "timeSlot", "area", "category", "description", "duration", "estimatedCostPerPersonINR", "lat", "lng", "planningNote"]
+              }
+            }
+          };
+          const res = await fetchWithBackoff(apiUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          }, 1);
+          const data = await res.json();
+          const txt = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+          if (txt) {
+            const parsed = JSON.parse(txt);
+            replacement = {
+              title: parsed.title,
+              timeSlot: oldAct.timeSlot,
+              area: parsed.area || oldAct.area,
+              category: parsed.category || oldAct.category,
+              description: parsed.description || 'Recommended local alternative.',
+              duration: parsed.duration || '2 hrs',
+              estimatedCostPerPersonINR: Math.max(0, Math.round(Number(parsed.estimatedCostPerPersonINR) || 0)),
+              lat: Number.isFinite(Number(parsed.lat)) ? Number(parsed.lat) : oldAct.lat,
+              lng: Number.isFinite(Number(parsed.lng)) ? Number(parsed.lng) : oldAct.lng,
+              planningNote: parsed.planningNote || 'Check opening hours before visiting.'
+            };
+          }
+        } catch (err) {
+          // Fall through to local sample pool
+        }
+      }
+
+      // Fallback replacement from sample pool
+      if (!replacement) {
+        const key = currentTrip.destination.toLowerCase();
+        const matchedKey = Object.keys(SAMPLE_CITIES).find(k => key.includes(k) || k.includes(key));
+        const pool = matchedKey ? SAMPLE_CITIES[matchedKey].places : createGenericCityDataset(currentTrip.destination).places;
+        const candidate = pool.find(p => !existingTitles.has(p.title.toLowerCase())) || {
+          title: `Local Hidden Gem in ${oldAct.area}`,
+          area: oldAct.area,
+          category: currentTrip.interests[0] || 'Culture',
+          description: `Explore a charming local spot, cafe, or gallery in ${oldAct.area}.`,
+          duration: '1.5 hrs',
+          cost: 200,
+          lat: oldAct.lat + 0.005,
+          lng: oldAct.lng + 0.005,
+          planningNote: 'Flexible slot — ask locals for their favorite neighbourhood spot.'
+        };
+        replacement = {
+          title: candidate.title,
+          timeSlot: oldAct.timeSlot,
+          area: candidate.area,
+          category: candidate.category,
+          description: candidate.description,
+          duration: candidate.duration,
+          estimatedCostPerPersonINR: candidate.cost ?? 200,
+          lat: candidate.lat,
+          lng: candidate.lng,
+          planningNote: candidate.planningNote
+        };
+      }
+
+      currentTrip.days[dayIdx].activities[actIdx] = replacement;
+      renderWorkspace();
+      showToast(`Replaced with "${replacement.title}"`, 'success');
+    }
+
+    // Activity Modal (Edit / Add Custom)
+    function openActivityModal(dayIdx, actIdx) {
+      document.getElementById('modal-day-index').value = dayIdx;
+      document.getElementById('modal-act-index').value = actIdx;
+
+      const isNew = actIdx === -1;
+      document.getElementById('activity-modal-title').textContent = isNew
+        ? `Add Custom Activity to Day ${dayIdx + 1}`
+        : `Edit Activity (Day ${dayIdx + 1})`;
+
+      if (isNew) {
+        document.getElementById('modal-title').value = '';
+        document.getElementById('modal-timeslot').value = 'Afternoon';
+        document.getElementById('modal-category').value = currentTrip.interests[0] || 'Culture';
+        document.getElementById('modal-area').value = currentTrip.days[dayIdx].areaFocus || '';
+        document.getElementById('modal-duration').value = '1.5 hrs';
+        document.getElementById('modal-cost').value = 250;
+        document.getElementById('modal-description').value = '';
+        document.getElementById('modal-note').value = 'Check current opening hours before visiting.';
+      } else {
+        const act = currentTrip.days[dayIdx].activities[actIdx];
+        document.getElementById('modal-title').value = act.title;
+        document.getElementById('modal-timeslot').value = act.timeSlot;
+        document.getElementById('modal-category').value = act.category;
+        document.getElementById('modal-area').value = act.area;
+        document.getElementById('modal-duration').value = act.duration;
+        document.getElementById('modal-cost').value = act.estimatedCostPerPersonINR;
+        document.getElementById('modal-description').value = act.description;
+        document.getElementById('modal-note').value = act.planningNote;
+      }
+
+      const modal = document.getElementById('activity-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeActivityModal() {
+      const modal = document.getElementById('activity-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function handleActivityModalSave(e) {
+      e.preventDefault();
+      const dayIdx = parseInt(document.getElementById('modal-day-index').value, 10);
+      const actIdx = parseInt(document.getElementById('modal-act-index').value, 10);
+
+      const title = document.getElementById('modal-title').value.trim();
+      if (!title) return;
+
+      const day = currentTrip.days[dayIdx];
+      const existing = actIdx >= 0 ? day.activities[actIdx] : null;
+      const fallbackCoord = day.activities[0] || { lat: 20.5937, lng: 78.9629 };
+
+      const updated = {
+        title,
+        timeSlot: document.getElementById('modal-timeslot').value,
+        category: document.getElementById('modal-category').value,
+        area: document.getElementById('modal-area').value.trim() || day.areaFocus || 'Central Area',
+        duration: document.getElementById('modal-duration').value.trim() || '1.5 hrs',
+        estimatedCostPerPersonINR: Math.max(0, Math.round(Number(document.getElementById('modal-cost').value) || 0)),
+        description: document.getElementById('modal-description').value.trim() || 'Custom planned stop.',
+        planningNote: document.getElementById('modal-note').value.trim() || 'Verify details before visiting.',
+        lat: existing ? existing.lat : fallbackCoord.lat + (Math.random() - 0.5) * 0.015,
+        lng: existing ? existing.lng : fallbackCoord.lng + (Math.random() - 0.5) * 0.015
+      };
+
+      if (actIdx === -1) {
+        day.activities.push(updated);
+        showToast(`Added "${title}" to Day ${dayIdx + 1}.`, 'success');
+      } else {
+        day.activities[actIdx] = updated;
+        showToast(`Updated "${title}".`, 'success');
+      }
+
+      closeActivityModal();
+      renderWorkspace();
+    }
+
+    /* =========================================================================
+       9. INTERACTIVE MAP VIEW (LEAFLET.JS)
+    ========================================================================= */
+    function renderLeafletMap() {
+      if (!currentTrip) return;
+
+      // Render map day filter pills
+      const filterEl = document.getElementById('map-day-filters');
+      let filterHtml = `
+        <button type="button" onclick="setMapDayFilter('all')" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
+          activeMapDayFilter === 'all' ? 'bg-navy-900 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+        }">All Days</button>
+      `;
+      currentTrip.days.forEach((d, idx) => {
+        const color = DAY_COLORS[idx % DAY_COLORS.length];
+        const isActive = activeMapDayFilter === idx;
+        filterHtml += `
+          <button type="button" onclick="setMapDayFilter(${idx})" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 ${
+            isActive ? 'text-white shadow-xs' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+          }" style="${isActive ? `background-color:${color}` : ''}">
+            <span class="w-2 h-2 rounded-full" style="background-color:${isActive ? '#ffffff' : color}"></span>
+            Day ${d.dayNumber}
+          </button>
+        `;
+      });
+      filterEl.innerHTML = filterHtml;
+
+      // Initialize Leaflet map once
+      if (!leafletMap) {
+        leafletMap = L.map('leaflet-map').setView([20.5937, 78.9629], 5);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+          maxZoom: 18,
+          attribution: '&copy; OpenStreetMap contributors'
+        }).addTo(leafletMap);
+        mapLayerGroup = L.layerGroup().addTo(leafletMap);
+      }
+
+      leafletMap.invalidateSize();
+      mapLayerGroup.clearLayers();
+
+      const boundsPoints = [];
+      const daysToShow = activeMapDayFilter === 'all'
+        ? currentTrip.days.map((d, idx) => ({ day: d, idx }))
+        : [{ day: currentTrip.days[activeMapDayFilter], idx: activeMapDayFilter }];
+
+      daysToShow.forEach(({ day, idx }) => {
+        const color = DAY_COLORS[idx % DAY_COLORS.length];
+        const dayLatLngs = [];
+
+        day.activities.forEach((act, actIdx) => {
+          if (!Number.isFinite(act.lat) || !Number.isFinite(act.lng)) return;
+          const pos = [act.lat, act.lng];
+          dayLatLngs.push(pos);
+          boundsPoints.push(pos);
+
+          const icon = L.divIcon({
+            className: '',
+            html: `<div class="custom-map-pin" style="background-color:${color}">${day.dayNumber}.${actIdx + 1}</div>`,
+            iconSize: [32, 32],
+            iconAnchor: [16, 16]
+          });
+
+          const gmapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(act.title + ' ' + currentTrip.destination)}`;
+          const popupHtml = `
+            <div style="font-family:Inter,sans-serif; min-width:200px;">
+              <div style="font-size:11px; font-weight:700; color:${color}; text-transform:uppercase; margin-bottom:2px;">
+                Day ${day.dayNumber} • ${escapeHTML(act.timeSlot)}
+              </div>
+              <div style="font-size:14px; font-weight:700; color:#0F2942; margin-bottom:4px;">${escapeHTML(act.title)}</div>
+              <div style="font-size:12px; color:#475569; margin-bottom:6px;">
+                Area: <strong>${escapeHTML(act.area)}</strong><br/>
+                Est. Cost: <strong>${act.estimatedCostPerPersonINR === 0 ? 'Free' : formatINR(act.estimatedCostPerPersonINR) + ' / person'}</strong>
+              </div>
+              <a href="${gmapsUrl}" target="_blank" rel="noopener noreferrer" style="display:inline-block; background:#2563EB; color:#ffffff; text-decoration:none; font-size:12px; font-weight:600; padding:6px 10px; border-radius:8px;">
+                Directions on Google Maps ↗
+              </a>
+            </div>
+          `;
+
+          L.marker(pos, { icon }).bindPopup(popupHtml).addTo(mapLayerGroup);
+        });
+
+        if (dayLatLngs.length > 1) {
+          L.polyline(dayLatLngs, {
+            color: color,
+            weight: 3.5,
+            opacity: 0.75,
+            dashArray: '6, 6'
+          }).addTo(mapLayerGroup);
+        }
+      });
+
+      if (boundsPoints.length > 0) {
+        leafletMap.fitBounds(L.latLngBounds(boundsPoints), { padding: [45, 45], maxZoom: 14 });
+      }
+    }
+
+    function setMapDayFilter(val) {
+      activeMapDayFilter = val;
+      renderLeafletMap();
+    }
+
+    /* =========================================================================
+       10. BUDGET SUMMARY (GROUP / PER-PERSON + EDITABLE CATEGORIES)
+    ========================================================================= */
+    const BUDGET_CATEGORIES = [
+      { key: 'accommodation', label: 'Accommodation / Stays', color: 'bg-navy-900', icon: '🏨' },
+      { key: 'food', label: 'Food & Dining', color: 'bg-brand-teal', icon: '🍽️' },
+      { key: 'localTransport', label: 'Local Transport', color: 'bg-brand-blue', icon: '🚕' },
+      { key: 'activityFees', label: 'Activity & Entry Fees', color: 'bg-indigo-600', icon: '🎟️' },
+      { key: 'contingency', label: 'Contingency / Buffer', color: 'bg-amber-500', icon: '🛡️' }
+    ];
+
+    function setBudgetViewMode(mode) {
+      budgetViewMode = mode;
+      const gBtn = document.getElementById('budget-mode-group');
+      const pBtn = document.getElementById('budget-mode-person');
+
+      if (mode === 'group') {
+        gBtn.className = 'px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-white text-navy-900 shadow-sm transition';
+        pBtn.className = 'px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold text-slate-600 hover:text-navy-900 transition';
+      } else {
+        pBtn.className = 'px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-white text-navy-900 shadow-sm transition';
+        gBtn.className = 'px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold text-slate-600 hover:text-navy-900 transition';
+      }
+      renderBudgetSection();
+    }
+
+    function getBudgetTotalGroup(budgetObj) {
+      return (budgetObj.accommodation || 0)
+        + (budgetObj.food || 0)
+        + (budgetObj.localTransport || 0)
+        + (budgetObj.activityFees || 0)
+        + (budgetObj.contingency || 0);
+    }
+
+    function renderBudgetSection() {
+      if (!currentTrip) return;
+      const travellers = Math.max(1, currentTrip.travellers || 1);
+      document.getElementById('budget-group-count').textContent = travellers;
+
+      const totalGroup = getBudgetTotalGroup(currentTrip.budget);
+      const totalPerPerson = Math.round(totalGroup / travellers);
+      const divisor = budgetViewMode === 'person' ? travellers : 1;
+
+      document.getElementById('budget-total-label').textContent = budgetViewMode === 'group'
+        ? `Estimated Total (Whole Group — ${travellers} Traveller${travellers > 1 ? 's' : ''})`
+        : 'Estimated Total (Per Person)';
+
+      document.getElementById('budget-grand-total').textContent = formatINR(budgetViewMode === 'group' ? totalGroup : totalPerPerson);
+      document.getElementById('budget-secondary-total').textContent = budgetViewMode === 'group'
+        ? `≈ ${formatINR(totalPerPerson)} per person`
+        : `Whole group (${travellers}): ${formatINR(totalGroup)}`;
+
+      const container = document.getElementById('budget-categories-container');
+      container.innerHTML = BUDGET_CATEGORIES.map(cat => {
+        const groupVal = Math.max(0, Math.round(currentTrip.budget[cat.key] || 0));
+        const displayVal = Math.round(groupVal / divisor);
+        const pct = totalGroup > 0 ? Math.round((groupVal / totalGroup) * 100) : 0;
+
+        return `
+          <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50/60">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-2">
+              <div class="flex items-center gap-2">
+                <span class="text-base" aria-hidden="true">${cat.icon}</span>
+                <span class="font-semibold text-sm text-navy-900">${cat.label}</span>
+                <span class="text-xs font-medium text-slate-500">(${pct}%)</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="text-xs font-semibold text-slate-500">₹</span>
+                <input
+                  type="number"
+                  min="0"
+                  step="100"
+                  value="${displayVal}"
+                  onchange="updateBudgetCategory('${cat.key}', this.value)"
+                  aria-label="${cat.label}"
+                  class="w-32 px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-sm font-bold text-navy-900 text-right focus:outline-none focus:ring-2 focus:ring-brand-blue"
+                />
+              </div>
+            </div>
+            <div class="w-full h-2.5 bg-slate-200 rounded-full overflow-hidden">
+              <div class="${cat.color} h-full rounded-full transition-all duration-300" style="width:${pct}%"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      renderPrintExtraSummary();
+    }
+
+    function updateBudgetCategory(key, rawValue) {
+      const val = Math.max(0, Math.round(Number(rawValue) || 0));
+      const travellers = Math.max(1, currentTrip.travellers || 1);
+      currentTrip.budget[key] = budgetViewMode === 'person' ? val * travellers : val;
+      renderBudgetSection();
+    }
+
+    function syncActivityFeesFromItinerary() {
+      const sumPerPerson = currentTrip.days.reduce((sum, d) =>
+        sum + d.activities.reduce((s, a) => s + (Number(a.estimatedCostPerPersonINR) || 0), 0), 0);
+      currentTrip.budget.activityFees = sumPerPerson * Math.max(1, currentTrip.travellers || 1);
+      renderBudgetSection();
+      showToast('Activity fees synced with current itinerary items.', 'success');
+    }
+
+    /* =========================================================================
+       11. WEATHER & PRACTICAL TRAVEL NOTES + PRINT VIEW
+    ========================================================================= */
+    function renderTravelNotes() {
+      if (!currentTrip) return;
+      const n = currentTrip.travelNotes;
+      const cards = [
+        { title: 'Weather & Packing', icon: '🌤️', text: n.weather, accent: 'border-l-brand-blue' },
+        { title: 'Accessibility', icon: '♿', text: n.accessibility, accent: 'border-l-brand-teal' },
+        { title: 'Local Rules & Etiquette', icon: '📜', text: n.localRules, accent: 'border-l-indigo-500' },
+        { title: 'Travel Safety', icon: '🛡️', text: n.safety, accent: 'border-l-amber-500' }
+      ];
+
+      document.getElementById('travel-notes-grid').innerHTML = cards.map(c => `
+        <div class="p-4 rounded-xl border border-slate-200 border-l-4 ${c.accent} bg-slate-50/50">
+          <h4 class="font-bold text-sm text-navy-900 flex items-center gap-2 mb-1.5">
+            <span>${c.icon}</span>
+            <span>${c.title}</span>
+          </h4>
+          <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">${escapeHTML(c.text)}</p>
+        </div>
+      `).join('');
+    }
+
+    function renderPrintExtraSummary() {
+      if (!currentTrip) return;
+      const totalGroup = getBudgetTotalGroup(currentTrip.budget);
+      const perPerson = Math.round(totalGroup / Math.max(1, currentTrip.travellers));
+      const n = currentTrip.travelNotes;
+
+      document.getElementById('print-extra-summary').innerHTML = `
+        <div class="border border-slate-300 rounded-xl p-5 print-break-avoid">
+          <h3 class="text-lg font-bold text-navy-900 mb-3">Estimated Budget Summary (INR)</h3>
+          <div class="grid grid-cols-2 gap-2 text-sm">
+            <div>Accommodation: <strong>${formatINR(currentTrip.budget.accommodation)}</strong></div>
+            <div>Food &amp; Dining: <strong>${formatINR(currentTrip.budget.food)}</strong></div>
+            <div>Local Transport: <strong>${formatINR(currentTrip.budget.localTransport)}</strong></div>
+            <div>Activity Fees: <strong>${formatINR(currentTrip.budget.activityFees)}</strong></div>
+            <div>Contingency: <strong>${formatINR(currentTrip.budget.contingency)}</strong></div>
+            <div class="col-span-2 pt-2 border-t border-slate-200 font-bold">
+              Estimated Total (Group of ${currentTrip.travellers}): ${formatINR(totalGroup)} (≈ ${formatINR(perPerson)} / person)
+            </div>
+          </div>
+          <p class="text-xs text-slate-500 mt-2">All figures are approximate estimates and not confirmed prices.</p>
+        </div>
+        <div class="border border-slate-300 rounded-xl p-5 print-break-avoid">
+          <h3 class="text-lg font-bold text-navy-900 mb-2">Practical Travel Notes</h3>
+          <ul class="text-xs space-y-1.5 text-slate-700 list-disc pl-4">
+            <li><strong>Weather:</strong> ${escapeHTML(n.weather)}</li>
+            <li><strong>Accessibility:</strong> ${escapeHTML(n.accessibility)}</li>
+            <li><strong>Local Rules:</strong> ${escapeHTML(n.localRules)}</li>
+            <li><strong>Safety:</strong> ${escapeHTML(n.safety)}</li>
+          </ul>
+        </div>
+      `;
+    }
+
+    /* =========================================================================
+       12. SAVED TRIPS (LOCALSTORAGE CRUD + CUSTOM CONFIRM MODAL)
+    ========================================================================= */
+    // Saved trips are loaded from Supabase through the authenticated backend.
+    function loadSavedTrips() {
+      return window.__savedTripsCache || [];
+    }
+
+    async function persistSavedTrips(trips) {
+      window.__savedTripsCache = trips;
+    }
+
+    async function saveCurrentTrip() {
+      if (!currentTrip) return;
+      const token = window.getAccessToken && window.getAccessToken();
+      if (!token) { window.openAuthDialog && window.openAuthDialog(); return; }
+      const response = await fetch('/api/trips', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ trip: currentTrip })
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) { showToast(result.error || 'Could not save trip.', 'error'); return; }
+      const trips = loadSavedTrips().filter(t => t.id !== result.trip.id);
+      trips.unshift(result.trip);
+      await persistSavedTrips(trips);
+      renderSavedTrips();
+      showToast(`Saved "${currentTrip.destination}" to your online account.`, 'success');
+    }
+
+    function reopenSavedTrip(tripId) {
+      const trips = loadSavedTrips();
+      const found = trips.find(t => t.id === tripId);
+      if (!found) return;
+
+      currentTrip = JSON.parse(JSON.stringify(found));
+      activeDayFilter = 'all';
+      activeMapDayFilter = 'all';
+
+      // Populate form fields to match reopened trip
+      document.getElementById('destination').value = currentTrip.destination;
+      document.getElementById('start-date').value = currentTrip.startDate;
+      document.getElementById('end-date').value = currentTrip.endDate;
+      document.getElementById('travellers').value = currentTrip.travellers;
+
+      renderWorkspace();
+      const ws = document.getElementById('workspace-section');
+      ws.classList.remove('hidden');
+      switchWorkspaceTab('itinerary');
+      ws.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      showToast(`Reopened "${currentTrip.destination}" itinerary.`, 'info');
+    }
+
+    function requestDeleteSavedTrip(tripId, destName) {
+      openConfirmModal(
+        'Delete Saved Trip',
+        `Are you sure you want to delete your saved "${destName}" itinerary? This cannot be undone.`,
+        () => {
+          const token = window.getAccessToken && window.getAccessToken();
+          fetch(`/api/trips/${encodeURIComponent(tripId)}`, {
+            method: 'DELETE',
+            headers: { Authorization: `Bearer ${token}` }
+          }).then(async response => {
+            const result = await response.json().catch(() => ({}));
+            if (!response.ok) throw new Error(result.error || 'Delete failed');
+            window.__savedTripsCache = loadSavedTrips().filter(t => t.id !== tripId);
+            renderSavedTrips();
+            showToast(`Deleted "${destName}" from your online account.`, 'info');
+          }).catch(err => showToast(err.message, 'error'));
+        }
+      );
+    }
+
+    function renderSavedTrips() {
+      const trips = loadSavedTrips();
+      const count = trips.length;
+
+      document.getElementById('nav-saved-badge').textContent = count;
+      document.getElementById('mobile-saved-badge').textContent = count;
+      document.getElementById('saved-trips-count-label').textContent = `${count} saved plan${count === 1 ? '' : 's'}`;
+
+      const listEl = document.getElementById('saved-trips-list');
+      if (count === 0) {
+        listEl.innerHTML = `
+          <div class="col-span-full py-10 px-4 text-center rounded-xl border border-dashed border-slate-300 bg-slate-50">
+            <p class="text-sm font-semibold text-navy-900">No saved trips yet</p>
+            <p class="text-xs text-slate-500 mt-1">Generate an itinerary above and click "Save Trip" to store it here for quick access.</p>
+          </div>
+        `;
+        return;
+      }
+
+      listEl.innerHTML = trips.map(t => {
+        const totalEst = getBudgetTotalGroup(t.budget || {});
+        return `
+          <div class="rounded-xl border border-slate-200 bg-slate-50/60 hover:bg-white hover:shadow-sm p-4 transition flex flex-col justify-between gap-3">
+            <div>
+              <div class="flex items-center justify-between gap-2 mb-1">
+                <h3 class="font-bold text-base text-navy-900 truncate">${escapeHTML(t.destination)}</h3>
+                <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-teal-50 text-brand-teal border border-teal-200 shrink-0">${t.numDays} Days</span>
+              </div>
+              <p class="text-xs text-slate-500">${formatDisplayDate(t.startDate)} – ${formatDisplayDate(t.endDate)}</p>
+              <div class="mt-2.5 flex flex-wrap items-center gap-2 text-xs text-slate-600">
+                <span class="bg-white px-2 py-1 rounded-lg border border-slate-200">👥 ${t.travellers} Traveller${t.travellers > 1 ? 's' : ''}</span>
+                <span class="bg-white px-2 py-1 rounded-lg border border-slate-200 font-bold text-navy-900">${formatINR(totalEst)} est.</span>
+              </div>
+            </div>
+
+            <div class="pt-3 border-t border-slate-200/70 flex items-center gap-2">
+              <button type="button" onclick="reopenSavedTrip('${t.id}')" class="flex-1 px-3 py-2 rounded-lg bg-brand-blue hover:bg-blue-700 text-white text-xs font-semibold transition">
+                Reopen / Edit
+              </button>
+              <button type="button" onclick="requestDeleteSavedTrip('${t.id}', '${escapeHTML(t.destination)}')" class="px-3 py-2 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 text-xs font-semibold transition">
+                Delete
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function openConfirmModal(title, message, onConfirm) {
+      document.getElementById('confirm-modal-title').textContent = title;
+      document.getElementById('confirm-modal-message').textContent = message;
+      confirmCallback = onConfirm;
+
+      const okBtn = document.getElementById('confirm-modal-ok');
+      okBtn.onclick = () => {
+        if (confirmCallback) confirmCallback();
+        closeConfirmModal();
+      };
+
+      const modal = document.getElementById('confirm-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeConfirmModal() {
+      const modal = document.getElementById('confirm-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      confirmCallback = null;
+    }
+  </script>
+
+  <div id="auth-dialog" class="hidden fixed inset-0 z-[100] items-center justify-center bg-slate-950/70 p-4">
+    <div class="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <div><p class="text-xs font-bold uppercase tracking-widest text-teal-600">AI Travel Planner</p><h2 class="mt-1 text-2xl font-extrabold text-slate-900">Your travel account</h2></div>
+        <button type="button" onclick="closeAuthDialog()" class="rounded-lg px-3 py-2 text-slate-500 hover:bg-slate-100" aria-label="Close">✕</button>
+      </div>
+      <p class="mt-2 text-sm text-slate-500">Sign in to save and access your itineraries online.</p>
+      <div class="mt-5 grid grid-cols-2 gap-2">
+        <button id="auth-mode-login" type="button" class="rounded-lg bg-blue-600 px-3 py-2 text-sm font-semibold text-white">Sign in</button>
+        <button id="auth-mode-register" type="button" class="rounded-lg bg-slate-100 px-3 py-2 text-sm font-semibold text-slate-700">Create account</button>
+      </div>
+      <form id="auth-form" class="mt-4 space-y-3">
+        <label class="block text-sm font-semibold text-slate-700">Email<input id="auth-email" type="email" required autocomplete="email" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2.5 font-normal" placeholder="you@example.com"></label>
+        <label class="block text-sm font-semibold text-slate-700">Password<input id="auth-password" type="password" required minlength="8" autocomplete="current-password" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2.5 font-normal" placeholder="At least 8 characters"></label>
+        <p id="auth-message" class="text-sm text-rose-600" role="status"></p>
+        <button id="auth-submit" class="w-full rounded-lg bg-teal-600 px-4 py-3 font-bold text-white hover:bg-teal-700">Sign in</button>
+      </form>
+      <p class="mt-4 text-xs leading-5 text-slate-500">Your password is handled by Supabase Authentication. Never share your password or private API keys.</p>
+    </div>
+  </div>
+  <div id="account-chip" class="fixed bottom-4 right-4 z-40 flex items-center gap-2 rounded-full bg-navy-900 px-3 py-2 text-xs font-semibold text-white shadow-lg">
+    <span id="account-label">Not signed in</span>
+    <button id="account-action" type="button" onclick="openAuthDialog()" class="rounded-full bg-teal-500 px-3 py-1.5 text-white">Sign in</button>
+  </div>
+  <script src="/js/config.js"></script>
+  <script type="module" src="/js/supabase-client.js"></script>
+</body>
+</html>

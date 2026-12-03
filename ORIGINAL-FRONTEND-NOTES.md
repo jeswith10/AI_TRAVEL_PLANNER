@@ -1,0 +1,1 @@
+The frontend/index.html began from the AI Travel Planner HTML supplied in this conversation. The original page layout and planner interactions were retained. The client-side Gemini API call was replaced with a protected backend request, and saved-trip browser storage was replaced with authenticated Supabase-backed persistence.
