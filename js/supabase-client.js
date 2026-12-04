@@ -75,7 +75,7 @@ async function refreshSavedTrips() {
     return;
   }
 
-  const res = await fetch('/api/trips', {
+  const res = await fetch('https://ai-travel-planner-1-i9yf.onrender.com/api/trips', {
     headers: { Authorization: `Bearer ${token}` }
   });
 

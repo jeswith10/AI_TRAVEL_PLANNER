@@ -1156,7 +1156,7 @@
     async function callGeminiItineraryAPI(params) {
       const token = window.getAccessToken ? await window.getAccessToken() : null;
       if (!token) throw new Error('Please sign in before generating an AI itinerary.');
-      const response = await fetch('/api/ai/itinerary', {
+      const response = await fetch('https://ai-travel-planner-1-i9yf.onrender.com/api/ai/itinerary', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify(params)
@@ -2159,7 +2159,7 @@ Return JSON matching the schema.`
       if (!currentTrip) return;
       const token = window.getAccessToken ? await window.getAccessToken() : null;
       if (!token) { window.openAuthDialog && window.openAuthDialog(); return; }
-      const response = await fetch('/api/trips', {
+      const response = await fetch('https://ai-travel-planner-1-i9yf.onrender.com/api/trips', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify({ trip: currentTrip })
@@ -2206,7 +2206,7 @@ Return JSON matching the schema.`
     window.openAuthDialog && window.openAuthDialog();
     return;
   }
-          fetch(`/api/trips/${encodeURIComponent(tripId)}`, {
+          fetch(`https://ai-travel-planner-1-i9yf.onrender.com/api/trips/${encodeURIComponent(tripId)}`, {
             method: 'DELETE',
             headers: { Authorization: `Bearer ${token}` }
           }).then(async response => {
