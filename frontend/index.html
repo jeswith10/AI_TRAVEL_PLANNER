@@ -2157,7 +2157,7 @@ Return JSON matching the schema.`
 
     async function saveCurrentTrip() {
       if (!currentTrip) return;
-      const token = window.getAccessToken && window.getAccessToken();
+      const token = window.getAccessToken ? await window.getAccessToken() : null;
       if (!token) { window.openAuthDialog && window.openAuthDialog(); return; }
       const response = await fetch('/api/trips', {
         method: 'POST',
@@ -2200,8 +2200,12 @@ Return JSON matching the schema.`
       openConfirmModal(
         'Delete Saved Trip',
         `Are you sure you want to delete your saved "${destName}" itinerary? This cannot be undone.`,
-        () => {
-          const token = window.getAccessToken && window.getAccessToken();
+       async () => {
+  const token = window.getAccessToken ? await window.getAccessToken() : null;
+  if (!token) {
+    window.openAuthDialog && window.openAuthDialog();
+    return;
+  }
           fetch(`/api/trips/${encodeURIComponent(tripId)}`, {
             method: 'DELETE',
             headers: { Authorization: `Bearer ${token}` }

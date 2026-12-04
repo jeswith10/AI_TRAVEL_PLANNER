@@ -18,8 +18,7 @@ app.use('/api/trips', tripsRouter);
 app.use('/api/ai', aiRouter);
 
 app.use(express.static(path.join(__dirname, '..', 'frontend')));
-app.get('/{*splat}', (_req, res) => res.sendFile(path.join(__dirname, '..', 'frontend', 'index.html')));
-
+app.get('*', (_req, res) => res.sendFile(path.join(__dirname, '..', 'frontend', 'index.html')));
 app.use((err, _req, res, _next) => {
   console.error(err);
   res.status(500).json({
